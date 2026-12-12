@@ -1,12 +1,11 @@
-from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from pydantic import Field
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from ..database import utcnow
+from ..dependencies import Database
 from ..storage import aware
 from .models import Activity, AssistantResult, Conversation, Message
 from .schemas import StrictModel
@@ -17,14 +16,6 @@ def no_store(response: Response):
 
 
 router = APIRouter(prefix="/api/assistant", tags=["AI analysis"], dependencies=[Depends(no_store)])
-
-
-def database(request: Request):
-    with request.app.state.sessions() as db:
-        yield db
-
-
-Database = Annotated[Session, Depends(database)]
 
 
 class CreateConversation(StrictModel):

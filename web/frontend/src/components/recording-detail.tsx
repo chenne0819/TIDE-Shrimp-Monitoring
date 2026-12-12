@@ -1,6 +1,8 @@
 "use client";
+import { modeLabels } from "@/lib/labels";
+import { usePollingResource } from "@/lib/use-polling-resource";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -107,36 +109,14 @@ function VideoPlayer({ job, demo }: { job: JobDetail; demo: boolean }) {
   );
 }
 export function RecordingDetail({ id, demo }: { id: string; demo: boolean }) {
-  const [job, setJob] = useState<JobDetail | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [revision, setRevision] = useState(0);
   const [retrying, setRetrying] = useState(false);
   const [page, setPage] = useState(0);
-  const reload = useCallback(() => setRevision((r) => r + 1), []);
-  useEffect(() => {
-    if (demo) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const load = async () => {
-      try {
-        const next = await getJob(id, controller.signal);
-        setJob(next);
-        setError("");
-        if (next.status === "processing" || next.status === "queued")
-          timer = setTimeout(load, 2500);
-      } catch (e) {
-        if (!controller.signal.aborted) setError(errorMessage(e));
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [id, demo, revision]);
+  const fetchData = useCallback((signal: AbortSignal) => getJob(id, signal), [id]);
+  const { data: job, error, setError, loading, reload } = usePollingResource(fetchData, {
+    enabled: !demo,
+    showLoadingOnRefresh: false,
+    pollAfter: (next) => next.status === "processing" || next.status === "queued" ? 2500 : undefined,
+  });
   const current = demo ? demoJobs.find((j) => j.id === id) : job;
   const csvArtifact =
     current?.artifacts.find((artifact) => artifact.kind === "tracks") ??
@@ -207,11 +187,7 @@ export function RecordingDetail({ id, demo }: { id: string; demo: boolean }) {
               <div className="detail-status">
                 <StatusBadge status={current.status} />
                 <span>
-                  {current.mode === "head_tail"
-                    ? "頭尾追蹤"
-                    : current.mode === "predict"
-                      ? "單幀分析"
-                      : "個體追蹤"}
+                  {modeLabels[current.mode]}
                 </span>
               </div>
             </div>

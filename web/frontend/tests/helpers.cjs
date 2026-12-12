@@ -15,12 +15,19 @@ function loadSource(relative, stubs = {}, globals = {}) {
   }).outputText;
   const sandbox = {
     exports: {},
-    require: (name) =>
-      name in stubs
-        ? stubs[name]
-        : name === "@phosphor-icons/react"
-          ? new Proxy({}, { get: () => () => null })
-          : require(name),
+    require: (name) => {
+      if (name in stubs) return stubs[name];
+      if (name === "@phosphor-icons/react")
+        return new Proxy({}, { get: () => () => null });
+      const base = name.startsWith("@/")
+        ? path.resolve(__dirname, "../src", name.slice(2))
+        : name.startsWith(".") ? path.resolve(path.dirname(filename), name) : null;
+      if (base) {
+        const source = [base + ".ts", base + ".tsx"].find(fs.existsSync);
+        if (source) return loadSource(source, stubs, globals);
+      }
+      return require(name);
+    },
     process: { env: { NEXT_PUBLIC_API_URL: "http://localhost:8000" } },
     URLSearchParams,
     FormData,
@@ -45,9 +52,11 @@ function loadSource(relative, stubs = {}, globals = {}) {
 function createHooks() {
   const states = [],
     refs = [],
+    memos = [],
     effects = [];
   let stateIndex = 0,
     refIndex = 0,
+    memoIndex = 0,
     effectIndex = 0,
     pending = [];
   const react = {
@@ -68,8 +77,18 @@ function createHooks() {
       return (refs[index] ||= { current: initial });
     },
     useId: () => "test-date",
-    useMemo: (factory) => factory(),
-    useCallback: (callback) => callback,
+    useMemo(factory, deps) {
+      const i = memoIndex++;
+      if (!memos[i] || !deps || deps.some((v, j) => !Object.is(v, memos[i].deps?.[j])))
+        memos[i] = { value: factory(), deps };
+      return memos[i].value;
+    },
+    useCallback: (callback, deps) => react.useMemo(() => callback, deps),
+    useEffectEvent(callback) {
+      const ref = react.useRef(callback);
+      ref.current = callback;
+      return (...args) => ref.current(...args);
+    },
     useEffect(callback, dependencies) {
       const index = effectIndex++;
       if (
@@ -92,6 +111,7 @@ function createHooks() {
     render(component, props) {
       stateIndex = 0;
       refIndex = 0;
+      memoIndex = 0;
       effectIndex = 0;
       pending = [];
       const result = component(props);
@@ -102,6 +122,15 @@ function createHooks() {
       effects.forEach((effect) => effect.cleanup?.());
     },
   };
+}
+
+// Expand the stateless layout panels while keeping leaf components observable.
+function expandComponents(node, names) {
+  if (Array.isArray(node)) return node.map((child) => expandComponents(child, names));
+  if (!React.isValidElement(node)) return node;
+  if (names.includes(node.type.name)) return expandComponents(node.type(node.props), names);
+  if (!("children" in node.props)) return node;
+  return React.cloneElement(node, undefined, expandComponents(node.props.children, names));
 }
 
 function elements(node, predicate) {
@@ -120,4 +149,4 @@ function deferred() {
   });
   return { promise, resolve, reject };
 }
-module.exports = { loadSource, createHooks, elements, flush, deferred };
+module.exports = { loadSource, createHooks, elements, expandComponents, flush, deferred };

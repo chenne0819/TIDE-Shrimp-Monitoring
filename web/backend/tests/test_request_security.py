@@ -2,12 +2,13 @@ import asyncio
 from dataclasses import replace
 import json
 from tempfile import SpooledTemporaryFile
+from threading import Event, get_ident
 
-import anyio
 import pytest
 from fastapi.testclient import TestClient
 import starlette.formparsers as multipart_module
 from starlette.datastructures import UploadFile
+from starlette.requests import Request
 
 from app.config import Settings
 from app.database import Job
@@ -178,6 +179,20 @@ def test_session_is_uncached_random_per_instance_and_supports_browser_and_cli(cl
         assert response.status_code == 202
 
 
+def test_shared_secret_allows_cross_process_tokens(monkeypatch, settings):
+    monkeypatch.setenv("TIDE_CSRF_SECRET", "shared-test-secret")
+    shared = replace(settings, csrf_secret=Settings.from_env().csrf_secret)
+    with TestClient(create_app(shared)) as first:
+        token = first.get("/api/session").json()["csrf_token"]
+    assert token != shared.csrf_secret
+    with TestClient(create_app(shared)) as second:
+        assert token == second.get("/api/session").json()["csrf_token"]
+        response = second.post("/api/jobs", headers={"X-Tide-CSRF": token}, files={"file": ("a.mp4", b"x")})
+        assert response.status_code == 202
+    with TestClient(create_app(replace(settings, csrf_secret="rotated-test-secret"))) as rotated:
+        assert rotated.get("/api/session").json()["csrf_token"] != token
+
+
 def test_untrusted_host_cannot_get_session_or_queue(client, temp_files):
     assert client.get("/api/session", headers={"Host": "evil.example"}).status_code == 400
     assert client.post("/api/jobs", headers={"Host": "evil.example"}, files={"file": ("a.mp4", b"x")}).status_code == 400
@@ -277,41 +292,65 @@ def test_small_valid_chunked_upload_remains_supported_and_closes_file(client, te
 
 
 def test_cancellation_during_storage_copy_removes_partial_job_directory(client, settings):
-    # A disk-backed spool makes UploadFile.close() await a worker thread. Under
-    # an active CancelScope that await is cancelled too, so cleanup must not be
-    # placed after it. Exercise the actual handler, cancelling its second read.
-    endpoint = next(route.endpoint for route in client.app.routes
-                    if getattr(route, "path", None) == "/api/jobs" and "POST" in route.methods)
-    spool = SpooledTemporaryFile(max_size=1)
-    spool.write(b"partial video data")
-    spool.seek(0)
-    assert spool._rolled
-    upload = UploadFile(spool, filename="copy-cancel.mp4")
-    original_read = upload.read
-    observations = {"reads": 0, "partial_created": False}
+    from app.routers.jobs import upload as endpoint
+    partial, release = Event(), Event()
+    with SpooledTemporaryFile(max_size=1) as spool:
+        spool.write(b"partial video data")
+        spool.seek(0)
+        assert spool._rolled
+        read = spool.read
 
-    async def run():
-        with anyio.CancelScope() as scope:
-            async def interrupted_read(size):
-                observations["reads"] += 1
-                if observations["reads"] == 1:
-                    return await original_read(size)
-                observations["partial_created"] = bool(list((settings.storage_root / "jobs").rglob("original.mp4")))
-                scope.cancel()
-                await anyio.lowlevel.checkpoint()
+        def interrupted_read(size):
+            if spool.tell():
+                partial.set()
+                assert release.wait(5)
+            return read(size)
 
-            upload.read = interrupted_read
+        spool.read = interrupted_read
+        request = Request({"type": "http", "app": client.app})
+        payload = UploadPayload(file=UploadFile(spool, filename="copy-cancel.mp4"), fields=UploadFields())
+
+        async def run():
+            task = asyncio.create_task(endpoint(request, payload, settings))
             try:
-                await endpoint(None, UploadPayload(file=upload, fields=UploadFields()))
+                assert await asyncio.to_thread(partial.wait, 5)
+                assert list((settings.storage_root / "jobs").rglob("original.mp4"))
+                task.cancel()
+                await asyncio.sleep(0)
+                task.cancel()
+                await asyncio.sleep(0)
+                assert not task.done()
             finally:
-                # Same synchronous input-spool ownership as receive_upload.
-                spool.close()
+                release.set()
+            with pytest.raises(asyncio.CancelledError):
+                await task
 
-    anyio.run(run)
-    assert observations == {"reads": 2, "partial_created": True}
+        asyncio.run(run())
     assert spool.closed
     assert list((settings.storage_root / "jobs").iterdir()) == []
     assert client.get("/api/jobs").json()["total"] == 0
+
+
+def test_upload_commit_runs_off_event_loop(client, settings):
+    from app.routers.jobs import upload as endpoint
+    from sqlalchemy import event
+
+    async def run():
+        loop_thread = get_ident()
+        commit_threads = []
+        @event.listens_for(client.app.state.engine, "commit")
+        def observe_commit(_):
+            commit_threads.append(get_ident())
+        with SpooledTemporaryFile() as spool:
+            spool.write(b"video")
+            spool.seek(0)
+            request = Request({"type": "http", "app": client.app})
+            payload = UploadPayload(file=UploadFile(spool, filename="video.mp4"), fields=UploadFields())
+            result = await endpoint(request, payload, settings)
+            assert result["status"] == "queued"
+        assert len(commit_threads) == 1 and commit_threads[0] != loop_thread
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("content_type,body,status", [

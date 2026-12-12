@@ -1,6 +1,7 @@
 "use client";
+import { usePollingResource } from "@/lib/use-polling-resource";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ArrowRightIcon,
   ArrowUpRightIcon,
@@ -13,9 +14,9 @@ import {
   DropIcon,
   CheckCircleIcon,
 } from "@phosphor-icons/react";
-import { getOverview, errorMessage, formatNumber } from "@/lib/api";
+import { getOverview, formatNumber } from "@/lib/api";
 import { demoOverview } from "@/lib/demo";
-import type { Filters, Overview } from "@/lib/types";
+import type { Filters } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { FilterBar } from "./filters";
 import { TrendChart, DistributionChart, SexChart } from "./charts";
@@ -37,44 +38,17 @@ export function initialFilters(demo: boolean): Filters {
 }
 export function Dashboard({ demo }: { demo: boolean }) {
   const [filters, setFilters] = useState<Filters>(() => initialFilters(demo));
-  const [data, setData] = useState<Overview | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [revision, setRevision] = useState(0);
   const [ponds, setPonds] = useState<string[]>([]);
-  const reload = useCallback(() => setRevision((r) => r + 1), []);
+  const fetchData = useCallback((signal: AbortSignal) => getOverview(filters, signal), [filters]);
+  const { data, loading, error, reload } = usePollingResource(fetchData, {
+    enabled: !demo,
+    pollAfter: (overview) => overview.summary.processing > 0 ? 4000 : 15000,
+    onData: (overview) => setPonds((current) => [...new Set([...current, ...overview.available_ponds])].sort()),
+  });
   const demoData = useMemo(
     () => (demo ? demoOverview(filters) : null),
     [demo, filters],
   );
-  useEffect(() => {
-    if (demo) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const load = async (silent = false) => {
-      if (!silent) setLoading(true);
-      try {
-        const next = await getOverview(filters, controller.signal);
-        setData(next);
-        setPonds((p) => [...new Set([...p, ...next.available_ponds])].sort());
-        setError("");
-        // Inbox uploads may arrive while this dashboard is already open.
-        timer = setTimeout(
-          () => load(true),
-          next.summary.processing > 0 ? 4000 : 15000,
-        );
-      } catch (e) {
-        if (!controller.signal.aborted) setError(errorMessage(e));
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    };
-    void load();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [demo, filters, revision]);
   const overview = demo ? demoData : data;
   const availablePonds = demo ? ["A-01", "B-02"] : ponds;
   return (

@@ -18,7 +18,7 @@ TIDE-Shrimp-Monitoring/
     compose.yaml        # Dedicated PostgreSQL service
 ```
 
-The web architecture delegates inference to the analyzer under `tracking/`. The worker creates a job-specific TOML from `tracking/general_track/config.toml` and calls the analyzer with `--config`. Each job enables both water and biometric monitoring and saves results with desktop preview disabled. Result videos automatically use EMA-smoothed sex labels and colors, calculated on video time, plus the smoothed male probability (`Pm`). CSV and final per-ID majority voting retain the raw predictions, so a displayed label can differ from the final table. Existing completed videos are unchanged; submit a new analysis to generate a smoothed result. Standalone tracking supports the included four regressors and water checkpoint; OBB/CNN weights must be supplied separately as described in the [tracking setup](../tracking/README.md).
+The web architecture delegates inference to the analyzer under `tracking/`. The worker creates a job-specific TOML from `tracking/general_track/config.toml` and calls the analyzer with `--config`. Each job enables both water and biometric monitoring and saves results with desktop preview disabled. Result videos automatically use EMA-smoothed sex labels and colors, calculated on video time, plus the smoothed male probability (`Pm`). The [threshold experiment](../tracking/docs/ema-threshold-results.md) replayed recorded wall-clock processing times. Its tuning results need separate validation on the video timeline. CSV and final per-ID majority voting retain the raw predictions, so a displayed label can differ from the final table. Existing completed videos are unchanged; submit a new analysis to generate a smoothed result. Standalone tracking supports the included four regressors and water checkpoint; OBB/CNN weights must be supplied separately as described in the [tracking setup](../tracking/README.md).
 
 ## Using the application
 
@@ -91,7 +91,7 @@ cd ..
 
 On macOS/Linux, use `.venv/bin/python`, `npm ci` and `cp .env.example .env`. Historical validation was on Windows; install an appropriate analyzer environment on other platforms. Recreate virtual environments on each machine.
 
-`backend/requirements.txt` defines compatible version ranges; `requirements-lock.txt` records the tested exact versions. The frontend uses `package-lock.json`.
+`backend/requirements.txt` defines the runtime dependencies. Use `requirements-lock.txt` for the tested runtime, `requirements-dev-lock.txt` for tests and smoke scripts, and `requirements-ai-codex-lock.txt` for the optional local Codex provider. The development and Codex files each include the runtime. The corresponding range files are `requirements-dev.txt` and `requirements-ai-codex.txt`. The frontend uses `package-lock.json`.
 
 ### Database: choose one approach
 
@@ -151,7 +151,7 @@ For a production build, run `npm.cmd run build` then `npm.cmd start` in `web/fro
 
 `TRUSTED_HOSTS` is a list of API hostnames without scheme/port (default `localhost,127.0.0.1`); `CORS_ORIGINS` contains full frontend origins including scheme/port.
 
-The frontend obtains an in-memory CSRF token from `GET /api/session` and sends `X-Tide-CSRF` on mutations. The server validates Host, Origin and token before reading the body. Tokens rotate on API restart; CLI clients should obtain a fresh token before POST. See the [backend guide](backend/README.md). Do not put this token in `.env` or public frontend variables.
+The frontend obtains an in-memory CSRF token from `GET /api/session` and sends `X-Tide-CSRF` on mutations. The server validates Host, Origin and token before reading the body. By default tokens rotate on API restart. Processes configured with the same server-side `TIDE_CSRF_SECRET` derive the same token. CLI clients should obtain a fresh token before POST. See the [backend guide](backend/README.md). Do not put this token in `.env` or public frontend variables.
 
 `MAX_UPLOAD_BYTES` defaults to 2 GiB. File size is limited during multipart parsing, with a separate total-body allowance for bounded form data. Extra/duplicate fields and multiple files are rejected. Parsing failures and oversized requests clean up temporary files and create no job. The worker verifies whether the video is decodable.
 

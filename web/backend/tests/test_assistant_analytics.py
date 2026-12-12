@@ -277,7 +277,7 @@ def test_scatter_keeps_same_individual_pair_and_bounded_sample(db):
 
 
 def test_stacked_composition_does_not_add_periods_together(db):
-    add_job(db, values=[{"label": "M"}, {"label": "Female"}, {"label": "Unknown"}])
+    add_job(db, values=[{"label": "Male"}, {"label": "Female"}, {"label": "Unknown"}])
     add_job(db, "2026-09-19T10:00:00+08:00", values=[{"label": "Female"}])
     chart = build_board(db, make_plan("stacked_bar", "shrimp_count", periods=TWO_PERIODS))["charts"][0]
     assert chart["data"] == [{"label": "本期", "male": 1, "female": 1, "unknown": 1},

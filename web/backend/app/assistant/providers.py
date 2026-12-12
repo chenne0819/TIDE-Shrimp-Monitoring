@@ -21,6 +21,8 @@ import threading
 import time
 from typing import Any
 
+from ..background_io import run_cancellable_io
+
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 AGENT_ROOT = PROJECT_ROOT / "agent"
@@ -81,7 +83,8 @@ def provider_status() -> dict[str, Any]:
     elif provider == "openai" and not os.getenv("OPENAI_API_KEY", "").strip():
         reason = "尚未設定 OpenAI API 金鑰。"
     elif importlib.util.find_spec("openai" if provider == "openai" else "codex_cli_bin") is None:
-        reason = "AI 執行套件尚未安裝，請安裝後端 requirements-lock.txt。"
+        requirements = "requirements-ai-codex-lock.txt" if provider == "codex" else "requirements-lock.txt"
+        reason = f"AI 執行套件尚未安裝，請安裝後端 {requirements}。"
     elif provider == "codex" and not AGENT_ROOT.is_dir():
         reason = "專案缺少 agent 資料夾。"
     return {"enabled": not reason, "provider": provider, "model": model, "reason": reason}
@@ -371,23 +374,7 @@ class CodexProvider:
 
     async def generate(self, prompt: str, schema: dict) -> dict:
         schema = _inputs(prompt, schema)
-        cancelled = threading.Event()
-        task = asyncio.create_task(asyncio.to_thread(self._generate_sync, prompt, schema, cancelled))
-        try:
-            return await asyncio.shield(task)
-        except asyncio.CancelledError:
-            cancelled.set()
-            # A cancelled HTTP request must still reap its process before exiting.
-            while not task.done():
-                try:
-                    await asyncio.shield(task)
-                except asyncio.CancelledError:
-                    continue
-                except Exception:
-                    break
-            if task.done() and not task.cancelled():
-                task.exception()  # retrieve worker failure without exposing it
-            raise
+        return await run_cancellable_io(self._generate_sync, prompt, schema)
 
     def _generate_sync(self, prompt: str, schema: dict, cancelled: threading.Event) -> dict:
         try:

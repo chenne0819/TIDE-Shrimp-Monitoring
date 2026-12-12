@@ -11,6 +11,43 @@ def upload(client, **fields):
     return client.post("/api/jobs", files={"file": ("record.mp4", b"video payload", "video/mp4")}, data=fields)
 
 
+def test_core_success_responses_have_openapi_models(client):
+    schema = client.app.openapi()
+    for path, method, status, model in [
+        ("/api/health", "get", "200", "Health"),
+        ("/api/session", "get", "200", "LocalSession"),
+        ("/api/jobs", "post", "202", "JobResponse"),
+        ("/api/jobs", "get", "200", "JobList"),
+        ("/api/jobs/{job_id}", "get", "200", "JobDetail"),
+        ("/api/jobs/{job_id}/retry", "post", "202", "JobResponse"),
+        ("/api/overview", "get", "200", "Overview"),
+    ]:
+        response = schema["paths"][path][method]["responses"][status]
+        assert response["content"]["application/json"]["schema"] == {"$ref": f"#/components/schemas/{model}"}
+        assert schema["components"]["schemas"][model]["properties"]
+
+
+def test_listing_leaves_tracks_unloaded_and_detail_fetches_them(client):
+    from sqlalchemy import event
+
+    job_id = upload(client).json()["id"]
+    statements = []
+    engine = client.app.state.engine
+
+    def record_query(_conn, _cursor, statement, *_):
+        statements.append(" ".join(statement.lower().split()))
+
+    event.listen(engine, "before_cursor_execute", record_query)
+    try:
+        assert client.get("/api/jobs").status_code == 200
+        assert not any("from tracks" in statement for statement in statements)
+        statements.clear()
+        assert client.get(f"/api/jobs/{job_id}").json()["tracks"] == []
+        assert sum("from tracks" in statement for statement in statements) == 1
+    finally:
+        event.remove(engine, "before_cursor_execute", record_query)
+
+
 def test_upload_queued_and_persistent(client, settings):
     response = upload(client, pond="B-02", recorded_at="2026-09-20", max_frames="8")
     assert response.status_code == 202

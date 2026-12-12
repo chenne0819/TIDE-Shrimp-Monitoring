@@ -24,7 +24,7 @@ Edit `web/.env` and restart the API. See [.env.example](../.env.example); never 
 
 Codex defaults to `gpt-5.6-terra`, which must exist in the pinned runtime's bundled model catalog. Updating to a newer model requires a compatible runtime and repeated isolation checks. For the OpenAI API, choose a model available to your key that supports Responses and Structured Outputs; Codex model IDs cannot be assumed interchangeable with API IDs.
 
-Install the backend dependencies using the lock file described in [the web README](../README.md). Codex requires `codex login` under the same user; `codex login status` checks it. The official runtime manages credentials. This application does not read/copy them or change global user configuration. A multi-user deployment needs application authentication and dedicated API credentials.
+Use `backend/requirements-ai-codex-lock.txt` for the local Codex provider and `backend/requirements-lock.txt` for the OpenAI API or disabled provider. Codex requires `codex login` under the same user; `codex login status` checks it. The official runtime manages credentials. This application does not read/copy them or change global user configuration. A multi-user deployment needs application authentication and dedicated API credentials.
 
 ChatGPT/Codex quota and OpenAI API billing are separate. The controlled Codex adapter uses pinned `openai-codex-cli-bin`, disabling personal configuration, shell, web, MCP, apps, plugins and other tools. OpenAI mode calls `AsyncOpenAI` directly; it cannot spend subscription quota.
 

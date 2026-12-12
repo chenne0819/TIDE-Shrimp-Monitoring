@@ -1,4 +1,5 @@
 "use client";
+import { modeLabels } from "@/lib/labels";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRightIcon, FilmStripIcon } from "@phosphor-icons/react";
@@ -51,11 +52,7 @@ export function JobTable({
                   <div>
                     <strong>{job.filename}</strong>
                     <span>
-                      {job.mode === "head_tail"
-                        ? "頭尾追蹤"
-                        : job.mode === "predict"
-                          ? "單幀分析"
-                          : "個體追蹤"}
+                      {modeLabels[job.mode]}
                     </span>
                   </div>
                 </Link>

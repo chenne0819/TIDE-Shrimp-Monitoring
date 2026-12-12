@@ -1,6 +1,11 @@
 from datetime import datetime, timezone
+from pathlib import Path
+from threading import Lock
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, create_engine
+from alembic import command
+from alembic.config import Config
+
+from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint, create_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 
@@ -14,6 +19,12 @@ class Base(DeclarativeBase):
 
 class Job(Base):
     __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint("status IN ('queued', 'processing', 'completed', 'stopped', 'failed')", name="ck_jobs_status"),
+        CheckConstraint("mode IN ('general', 'head_tail', 'predict')", name="ck_jobs_mode"),
+        CheckConstraint("water_policy IN ('stop', 'report')", name="ck_jobs_water_policy"),
+        CheckConstraint("water_label IS NULL OR water_label IN ('clear', 'turbid')", name="ck_jobs_water_label"),
+    )
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     filename: Mapped[str] = mapped_column(String(255))
     pond: Mapped[str] = mapped_column(String(80), index=True)
@@ -43,12 +54,13 @@ class Job(Base):
     lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     ingest_key: Mapped[str | None] = mapped_column(String(64), unique=True)
-    tracks: Mapped[list["Track"]] = relationship(back_populates="job", cascade="all, delete-orphan", lazy="selectin")
+    tracks: Mapped[list["Track"]] = relationship(back_populates="job", cascade="all, delete-orphan")
 
 
 class Track(Base):
     __tablename__ = "tracks"
-    __table_args__ = (UniqueConstraint("job_id", "track_id"),)
+    __table_args__ = (UniqueConstraint("job_id", "track_id"),
+                      CheckConstraint("label IN ('Male', 'Female', 'Unknown')", name="ck_tracks_label"))
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id", ondelete="CASCADE"), index=True)
     track_id: Mapped[str] = mapped_column(String(80))
@@ -77,6 +89,12 @@ def make_session_factory(engine):
     return sessionmaker(engine, expire_on_commit=False)
 
 
+# Alembic uses module-level environment proxies within a Python process.
+_migration_lock = Lock()
+
+
 def init_database(engine):
-    # MVP schema bootstrap. Future schema changes require explicit migrations.
-    Base.metadata.create_all(engine)
+    config = Config(Path(__file__).resolve().parents[1] / "alembic.ini")
+    with _migration_lock, engine.connect() as connection:
+        config.attributes["connection"] = connection
+        command.upgrade(config, "head")

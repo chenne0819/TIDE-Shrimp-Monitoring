@@ -7,7 +7,8 @@ from app.assistant.models import AssistantResult
 from app.assistant.presentation import overview_presentation, prefers_text_only, wants_overview
 from app.assistant.schemas import AgentDecision
 from app.assistant.service import AssistantService
-from test_assistant_routing import PLAN, create, routing, submit, wait
+from test_assistant_routing import PLAN, create, submit, wait
+from test_assistant_routing import routing as routing  # Re-export the shared pytest fixture.
 
 
 QUESTION = "今天的量測結果怎麼樣？"

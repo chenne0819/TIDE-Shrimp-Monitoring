@@ -21,6 +21,8 @@ machine-specific reports remain local and are not included in this document.
 - Python 3.14.3, torch 2.10.0+cu126, torchvision 0.25.0+cu126, Ultralytics
   8.4.176, scikit-learn 1.9.1 and NVIDIA RTX 3050 6GB Laptop GPU were recorded.
 
+The threshold replay used elapsed wall-clock time during processing. Web result videos apply EMA and switch confirmation on video time, using frame position and frame rate. Processing speed changes the timing of these updates, so the thresholds need separate evaluation on the video timeline.
+
 ## Results
 
 Only successful classifications with a tracking ID are scored. Each video has

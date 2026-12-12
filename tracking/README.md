@@ -34,7 +34,7 @@ python -m pip install --force-reinstall --no-deps 'opencv-python>=4.10,<5'
 
 Tracking uses the repository-root `.venv` with Python 3.14; reuse it if it already exists. Do not create a separate `tracking/.venv`. If PowerShell activation is blocked, use `..\.venv\Scripts\python.exe` instead of `python` from `tracking/`. The optional Windows `setup-monitoring.ps1` performs equivalent setup and checks the interpreter version before installing packages. On Linux, use `python3.14 -m venv ../.venv` and `source ../.venv/bin/activate`, then the same pip commands. The maintained setup targets Windows/Linux with NVIDIA CUDA; other platforms require separate dependency configuration. Preview requires a desktop display and an OpenCV GUI backend.
 
-`requirements.txt` contains runtime dependencies and pins the matching NVIDIA CUDA 12.6 builds `torch==2.10.0+cu126` and `torchvision==0.25.0+cu126` from the official PyTorch index, plus `scikit-learn==1.9.1`. `requirements-dev.txt` adds pytest. Use Python 3.14 on Windows/Linux and a compatible NVIDIA driver. The four regressors and water checkpoint are now included. The regressors were originally saved with scikit-learn 1.6.1; keep that historical version in provenance rather than treating it as the current dependency. Cross-version estimator loading can emit compatibility warnings, and functional checks do not establish camera-specific measurement accuracy. The other dependency ranges are not a complete environment lock. Recreate virtual environments on another computer instead of copying them.
+`requirements.txt` contains runtime dependencies and pins the matching NVIDIA CUDA 12.6 builds `torch==2.10.0+cu126` and `torchvision==0.25.0+cu126` from the official PyTorch index, plus `scikit-learn==1.9.1`. `requirements-dev.txt` adds pytest and Ruff. Use Python 3.14 on Windows/Linux and a compatible NVIDIA driver. The four regressors and water checkpoint are now included. The regressors were originally saved with scikit-learn 1.6.1; keep that historical version in provenance rather than treating it as the current dependency. Cross-version estimator loading can emit compatibility warnings, and functional checks do not establish camera-specific measurement accuracy. The other dependency ranges are not a complete environment lock. Recreate virtual environments on another computer instead of copying them.
 
 Verify actual GPU execution after installation:
 
@@ -134,6 +134,10 @@ weight_mode = "length"
 These numbers are not a supplied calibration. Check against measured shrimp length, width and mass; retrain/replace regressors when needed. Keep differently calibrated recordings separate. Calibration belongs to each tracking TOML file. Web job-specific calibration must be addressed when its worker is migrated; editing a standalone config does not implement that migration.
 
 `biometrics_model_dir` selects a replacement directory containing the same four filenames. Models must support `joblib.load`, `.predict()` and the expected feature count: one for length, width and length-only weight; `[length_mm, width_mm]` for two-feature weight. `water_model` requires the original `Linear(784, 2)` state dictionary. Different architectures require loader changes. Only load serialized models from trusted sources.
+
+## Training dataset tool
+
+From `tracking/`, run `python tools/extract_frame_dataset.py` to extract the training segments from the six clips in `video/`. The tool writes frames and manifests to the git-ignored `dataset/` directory. Use `python tools/extract_frame_dataset.py --verify-only` to recheck an existing dataset.
 
 ## Tests and upstream credits
 

@@ -1,4 +1,6 @@
 """Local browser-request protection; this is deliberately not user authentication."""
+import base64
+import hmac
 import secrets
 from uuid import UUID
 
@@ -10,6 +12,13 @@ from .storage import ARTIFACT_NAMES
 
 MULTIPART_OVERHEAD_BYTES = 16 * 1024
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def make_csrf_token(secret):
+    if not secret:
+        return secrets.token_urlsafe(32)
+    digest = hmac.digest(secret.encode("utf-8"), b"TIDE CSRF v1", "sha256")
+    return base64.urlsafe_b64encode(digest).rstrip(b"=").decode("ascii")
 
 
 def is_media_read(scope):

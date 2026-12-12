@@ -287,7 +287,7 @@ def test_restart_closes_only_real_running_activity_and_old_messages_stay_empty(s
                          status="running", started_at=stamp, detail="正在查詢"),
             ])
             db.commit()
-    # A second app lifespan exercises additive create_all + interrupted recovery.
+    # A second app lifespan exercises schema initialization and interrupted recovery.
     second = create_app(settings)
     with TestClient(second) as client:
         messages = client.get(f"/api/assistant/conversations/{cid}").json()["messages"]

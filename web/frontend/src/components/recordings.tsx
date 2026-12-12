@@ -1,6 +1,7 @@
 "use client";
+import { usePollingResource } from "@/lib/use-polling-resource";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   UploadSimpleIcon,
   ArrowLeftIcon,
@@ -8,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { errorMessage, getJobs, getOverview } from "@/lib/api";
 import { filteredDemoJobs } from "@/lib/demo";
-import type { Filters, Job } from "@/lib/types";
+import type { Filters } from "@/lib/types";
 import { AppShell } from "./app-shell";
 import { FilterBar } from "./filters";
 import { initialFilters } from "./dashboard";
@@ -17,79 +18,30 @@ import { EmptyState, ErrorState, LoadingState } from "./ui";
 export function Recordings({ demo }: { demo: boolean }) {
   const [filters, setFilters] = useState<Filters>(() => initialFilters(demo));
   const [offset, setOffset] = useState(0);
-  const [items, setItems] = useState<Job[]>([]);
-  const [total, setTotal] = useState(0);
   const [ponds, setPonds] = useState<string[]>([]);
-  const [pondsError, setPondsError] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [revision, setRevision] = useState(0);
   const samples = useMemo(() => filteredDemoJobs(filters), [filters]);
-  useEffect(() => {
-    if (demo) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    let active = true;
-    let inFlight = false;
-    let refreshQueued = false;
-    const load = async (silent = false) => {
-      if (!active) return;
-      if (inFlight) {
-        refreshQueued = true;
-        return;
-      }
-      inFlight = true;
-      clearTimeout(timer);
-      if (!silent) setLoading(true);
-      let busy = false;
-      try {
-        const [jobs, overview] = await Promise.allSettled([
-          getJobs(filters, offset, controller.signal),
-          getOverview({}, controller.signal),
-        ]);
-        if (!active || controller.signal.aborted) return;
-        if (jobs.status === "fulfilled") {
-          setItems(jobs.value.items);
-          setTotal(jobs.value.total);
-          setError("");
-          busy = jobs.value.items.some(
-            (job) => job.status === "processing" || job.status === "queued",
-          );
-        } else {
-          setError(errorMessage(jobs.reason));
-        }
-        if (overview.status === "fulfilled") {
-          setPonds([...overview.value.available_ponds].sort());
-          setPondsError(false);
-          busy ||= overview.value.summary.processing > 0;
-        } else {
-          setPondsError(true);
-        }
-      } finally {
-        inFlight = false;
-        if (active && !controller.signal.aborted) {
-          setLoading(false);
-          // Idle/empty lists must still discover videos arriving through the inbox.
-          timer = setTimeout(
-            () => load(true),
-            refreshQueued ? 0 : busy ? 4000 : 15000,
-          );
-          refreshQueued = false;
-        }
-      }
-    };
-    const refreshOnFocus = () => {
-      void load(true);
-    };
-    window.addEventListener("focus", refreshOnFocus);
-    void load();
-    return () => {
-      active = false;
-      controller.abort();
-      clearTimeout(timer);
-      window.removeEventListener("focus", refreshOnFocus);
-    };
-  }, [demo, filters, offset, revision]);
+  const fetchData = useCallback((signal: AbortSignal) => Promise.allSettled([
+    getJobs(filters, offset, signal),
+    getOverview({}, signal),
+  ]), [filters, offset]);
+  const { data, error: requestError, loading, reload } = usePollingResource(fetchData, {
+    enabled: !demo,
+    refreshOnFocus: true,
+    retryAfter: 15000,
+    pollAfter: ([jobs, overview]) => {
+      const activeJobs = jobs.status === "fulfilled" &&
+        jobs.value.items.some((job) => job.status === "processing" || job.status === "queued");
+      return activeJobs || (overview.status === "fulfilled" && overview.value.summary.processing > 0) ? 4000 : 15000;
+    },
+    onData: ([, overview]) => {
+      if (overview.status === "fulfilled") setPonds([...overview.value.available_ponds].sort());
+    },
+  });
+  const listing = data?.[0];
+  const error = listing?.status === "rejected" ? errorMessage(listing.reason) : requestError;
+  const pondsError = data?.[1].status === "rejected";
+  const items = listing?.status === "fulfilled" ? listing.value.items : [];
+  const total = listing?.status === "fulfilled" ? listing.value.total : 0;
   const count = demo ? samples.length : total;
   const jobs = demo ? samples.slice(offset, offset + 12) : items;
   return (
@@ -123,7 +75,7 @@ export function Recordings({ demo }: { demo: boolean }) {
           <button
             type="button"
             className="button button-small"
-            onClick={() => setRevision((r) => r + 1)}
+            onClick={reload}
           >
             重新讀取
           </button>
@@ -132,7 +84,7 @@ export function Recordings({ demo }: { demo: boolean }) {
       {!demo && loading ? (
         <LoadingState />
       ) : error ? (
-        <ErrorState message={error} retry={() => setRevision((r) => r + 1)} />
+        <ErrorState message={error} retry={reload} />
       ) : jobs.length === 0 ? (
         <EmptyState filtered={Object.values(filters).some(Boolean)} />
       ) : (

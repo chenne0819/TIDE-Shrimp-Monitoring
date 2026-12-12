@@ -10,8 +10,9 @@ import cv2
 import numpy as np
 
 
-ROOT = Path(__file__).resolve().parent
-OUTPUT = ROOT / "dataset"
+ROOT = Path(__file__).resolve().parents[2]
+TRACKING_ROOT = ROOT / "tracking"
+OUTPUT = TRACKING_ROOT / "dataset"
 SEGMENTS = 120
 FRAMES_PER_SEGMENT = 30
 JPEG_QUALITY = 95
@@ -27,7 +28,7 @@ def inspect_sources():
     sources = []
     for sex in ("公蝦", "母蝦"):
         for number in (1, 2, 3):
-            path = ROOT / "tracking" / "video" / f"{sex}仰拍-{number}.mp4"
+            path = TRACKING_ROOT / "video" / f"{sex}仰拍-{number}.mp4"
             capture = cv2.VideoCapture(str(path))
             try:
                 if not capture.isOpened():
@@ -173,7 +174,7 @@ def extract():
         "manifest.csv records every image and nominal frame/FPS timestamp; "
         "timestamps are approximate, not container presentation timestamps.\n"
         "metadata.json records source properties, selected intervals, and verification.\n\n"
-        "Recheck all images: `python extract_frame_dataset.py --verify-only` "
+        "Recheck all images: `python tracking/tools/extract_frame_dataset.py --verify-only` "
         "from the repository root. Extraction refuses to overwrite an existing dataset.\n",
         encoding="utf-8",
     )

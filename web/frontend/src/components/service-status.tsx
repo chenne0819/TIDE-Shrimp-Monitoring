@@ -1,6 +1,8 @@
 "use client";
+import { usePollingResource } from "@/lib/use-polling-resource";
 
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
+import type { Health } from "@/lib/types";
 import { api } from "@/lib/api";
 
 type HealthState = "checking" | "online" | "worker-offline" | "unavailable";
@@ -12,37 +14,17 @@ export function ServiceStatus({
   demo: boolean;
   variant?: "assistant";
 }) {
-  const [state, setState] = useState<HealthState>("checking");
   const requiresBackend = !demo || variant === "assistant";
-  useEffect(() => {
-    if (!requiresBackend) return;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    const check = async () => {
-      try {
-        const health = await api<{ status: string; worker: string }>(
-          "/health",
-          { signal: controller.signal },
-        );
-        if (!controller.signal.aborted)
-          setState(
-            variant === "assistant" || health.worker === "online"
-              ? "online"
-              : "worker-offline",
-          );
-      } catch {
-        if (!controller.signal.aborted) setState("unavailable");
-      } finally {
-        if (!controller.signal.aborted) timer = setTimeout(check, 15000);
-      }
-    };
-    void check();
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [requiresBackend, variant]);
-
+  const fetchStatus = useCallback(async (signal: AbortSignal): Promise<HealthState> => {
+    try {
+      const health = await api<Health>("/health", { signal });
+      return variant === "assistant" || health.worker === "online" ? "online" : "worker-offline";
+    } catch {
+      return "unavailable";
+    }
+  }, [variant]);
+  const { data } = usePollingResource(fetchStatus, { enabled: requiresBackend, pollAfter: 15000 });
+  const state = data ?? "checking";
   const labels = {
     checking: "正在連線",
     online: "分析服務就緒",

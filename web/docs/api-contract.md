@@ -10,7 +10,7 @@ API media URLs are /api/... relative to the API origin, not web origin. Complete
 
 ## Endpoints
 
-- GET /session → `{csrf_token: string, max_upload_bytes: number}`, `Cache-Control: no-store`. Fetch a fresh token before POST and send it as `X-Tide-CSRF`. The frontend does this automatically. Tokens rotate on API restart; intended local CLI clients may obtain a token without an Origin. Any supplied untrusted Origin is rejected, as are untrusted Host values. This is local CSRF protection, not multi-user authentication; keep the API on loopback.
+- GET /session → `{csrf_token: string, max_upload_bytes: number}`, `Cache-Control: no-store`. Fetch a fresh token before POST and send it as `X-Tide-CSRF`. The frontend does this automatically. By default the token rotates on API restart. Processes sharing a server-side `TIDE_CSRF_SECRET` derive the same token until the secret rotates. Local CLI clients may obtain a token without an Origin. Any supplied untrusted Origin is rejected, as are untrusted Host values. This is local CSRF protection, not multi-user authentication; keep the API on loopback.
 - GET /health → `{status, database, worker}`. Health does not substitute sample results when unavailable.
 - POST /jobs multipart: `file`, `pond` (default A-01), `recorded_at` (ISO datetime with timezone or date), `mode` (default general), `water_policy` (default report), optional `max_frames` positive integer. → Job (202). UI should label frame limit as an optional test limit; default is whole video.
 - GET /jobs?start_date=&end_date=&pond=&status=&limit=20&offset=0 → `{items: Job[], total: number}`.

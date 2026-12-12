@@ -1,5 +1,5 @@
 """Portable configuration; relative paths are always relative to the app root."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 import os
 import sys
@@ -27,6 +27,7 @@ class Settings:
     lease_seconds: int = 180
     analyzer_timeout_seconds: int = 24 * 60 * 60
     poll_seconds: float = 3
+    csrf_secret: str | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if not self.database_url.strip():
@@ -49,6 +50,7 @@ class Settings:
         default_python = next((path for path in candidates if path.is_file()), Path(sys.executable))
         return cls(
             database_url=database_url,
+            csrf_secret=os.getenv("TIDE_CSRF_SECRET") or None,
             storage_root=app_path(os.getenv("STORAGE_ROOT", "storage")),
             analyzer_root=analyzer_root,
             analyzer_python=app_path(os.getenv("ANALYZER_PYTHON") or str(default_python)),

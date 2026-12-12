@@ -38,6 +38,14 @@ def test_openai_status_requires_server_key_without_disclosing_it(monkeypatch):
     assert "test-private-value" not in str(providers.provider_status())
 
 
+def test_codex_status_identifies_missing_optional_install(monkeypatch):
+    monkeypatch.setenv("TIDE_AI_PROVIDER", "codex")
+    monkeypatch.setattr(providers.importlib.util, "find_spec", lambda name: None)
+    status = providers.provider_status()
+    assert not status["enabled"] and status["provider"] == "codex"
+    assert "requirements-ai-codex-lock.txt" in status["reason"]
+
+
 def test_codex_environment_is_a_small_allowlist(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "database-secret")
     monkeypatch.setenv("OPENAI_API_KEY", "key-secret")

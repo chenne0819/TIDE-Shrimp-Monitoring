@@ -1,4 +1,5 @@
 "use client";
+import { modeLabels } from "@/lib/labels";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -245,7 +246,7 @@ export function Upload({ demo }: { demo: boolean }) {
               <label className="form-field form-field-wide">
                 分析模式
                 <select value={mode} onChange={(e) => setMode(e.target.value)}>
-                  <option value="general">頭尾追蹤（OBB + CNN 分類）</option>
+                  <option value="general">{modeLabels.general}（OBB 頭尾定向 + CNN 公母分類）</option>
                 </select>
               </label>
               <label className="form-field form-field-wide">

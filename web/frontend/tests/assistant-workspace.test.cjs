@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { loadSource, createHooks, elements } = require("./helpers.cjs");
+const { loadSource, createHooks, elements, expandComponents } = require("./helpers.cjs");
 const sessionExports = loadSource("src/lib/assistant-session.ts");
 function ProgressIndicator() {}
 const statuses = {
@@ -48,12 +48,12 @@ function setup() {
       react: hooks.react,
       "next/link": "a",
       "./app-shell": { AppShell: function AppShell() {} },
-      "./assistant-charts": {
+      "../assistant-charts": {
         AnalysisDataTable: function Data() {},
         AnalysisVisualization: function Plot() {},
       },
-      "./assistant-statistics": { StatisticalCard: function Statistic() {} },
-      "./assistant-message-content": {
+      "../assistant-statistics": { StatisticalCard: function Statistic() {} },
+      "../assistant-message-content": {
         AssistantMessageContent: function MessageText() {},
       },
       "@/lib/assistant-panel": {
@@ -65,7 +65,7 @@ function setup() {
           separatorProps: {},
         }),
       },
-      "./assistant-activity": {
+      "../assistant-activity": {
         AnalysisProgress: ProgressIndicator,
         ActivityDetails: function Activity() {},
         CompletionSummary: function Completion() {},
@@ -104,7 +104,7 @@ function setup() {
         conversations: [],
         ...patch,
       });
-      return hooks.render(AssistantWorkspace, {});
+      return expandComponents(hooks.render(AssistantWorkspace, {}), ["ResultsCanvas", "ChatPanel"]);
     },
     cleanup: () => hooks.cleanup(),
   };

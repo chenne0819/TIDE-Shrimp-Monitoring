@@ -6,6 +6,8 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
+    "gen:api-types": "node scripts/api-types.mjs",
+    "check:api-types": "node scripts/api-types.mjs --check",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node --test tests/*.test.cjs",
@@ -25,6 +27,7 @@
     "@types/react-dom": "^19.2.0",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.3.5",
+    "openapi-typescript": "7.13.0",
     "prettier": "^3.9.8",
     "typescript": "^5.9.3"
   }

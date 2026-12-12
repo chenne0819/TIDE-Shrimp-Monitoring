@@ -13,6 +13,7 @@ from uuid import uuid4
 
 import imageio_ffmpeg
 from sqlalchemy import select, update
+from sqlalchemy.orm import selectinload
 from .config import Settings, app_path
 from .analyzer_config import MODULES, RETIRED_MODE_MESSAGE, write_job_config
 from .database import Job, Track, Worker, init_database, make_engine, make_session_factory, utcnow
@@ -171,7 +172,7 @@ class QueueWorker:
             public_metadata.write_text(json.dumps(result["metadata"], ensure_ascii=False, indent=2), encoding="utf-8")
             result["artifacts"]["monitoring"] = public_metadata
             with self.sessions() as db:
-                job = db.scalar(select(Job).where(Job.id == job_id).with_for_update())
+                job = db.scalar(select(Job).where(Job.id == job_id).options(selectinload(Job.tracks)).with_for_update())
                 self.assert_owner(job)
                 job.tracks = [Track(**track) for track in result["tracks"]]
                 job.shrimp_count = len(result["tracks"])

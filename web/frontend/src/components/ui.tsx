@@ -6,19 +6,13 @@ import {
   FilmStripIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
+import { jobStatusLabels } from "@/lib/labels";
 import type { JobStatus } from "@/lib/types";
 export function StatusBadge({ status }: { status: JobStatus }) {
-  const labels: Record<JobStatus, string> = {
-    queued: "等待分析",
-    processing: "分析中",
-    completed: "已完成",
-    stopped: "已停止",
-    failed: "分析失敗",
-  };
   return (
     <span className={`status-badge status-${status}`}>
       <span />
-      {labels[status]}
+      {jobStatusLabels[status]}
     </span>
   );
 }

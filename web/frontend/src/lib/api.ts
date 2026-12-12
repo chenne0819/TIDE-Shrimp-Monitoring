@@ -1,4 +1,4 @@
-import type { Filters, Job, JobDetail, Overview } from "./types";
+import type { Filters, Job, JobDetail, JobList, LocalSession, Overview } from "./types";
 
 export const API_ORIGIN = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
@@ -14,7 +14,6 @@ export function query(filters: Filters): string {
   });
   return params.toString();
 }
-type LocalSession = { csrf_token: string; max_upload_bytes: number };
 
 async function responseError(response: Response): Promise<string> {
   const data = await response.json().catch(() => null);
@@ -62,7 +61,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
 export const getOverview = (filters: Filters, signal?: AbortSignal) =>
   api<Overview>(`/overview?${query(filters)}`, { signal });
 export const getJobs = (filters: Filters, offset = 0, signal?: AbortSignal) =>
-  api<{ items: Job[]; total: number }>(
+  api<JobList>(
     `/jobs?${query(filters)}&limit=12&offset=${offset}`,
     { signal },
   );
