@@ -251,15 +251,26 @@ export function formatNumber(
         value,
       );
 }
+const taipeiDateParts = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Taipei",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+// Assemble the text from parts: the separators Intl puts between them differ
+// between ICU versions (Node vs. browser), which breaks hydration.
 export function formatDate(value: string, time = false): string {
-  return new Intl.DateTimeFormat("zh-TW", {
-    timeZone: "Asia/Taipei",
-    month: "2-digit",
-    day: "2-digit",
-    ...(time
-      ? { hour: "2-digit", minute: "2-digit", hour12: false }
-      : { year: "numeric" }),
-  }).format(new Date(value));
+  const part: Partial<Record<Intl.DateTimeFormatPartTypes, string>> = {};
+  for (const { type, value: text } of taipeiDateParts.formatToParts(new Date(value))) {
+    part[type] = text;
+  }
+  return time
+    ? `${part.month}/${part.day} ${part.hour}:${part.minute}`
+    : `${part.year}/${part.month}/${part.day}`;
 }
 export function errorMessage(error: unknown): string {
   return error instanceof TypeError
