@@ -22,10 +22,21 @@ async function responseError(response: Response): Promise<string> {
     : `服務回應 ${response.status}，請稍後再試。`;
 }
 
-// Fetch a fresh token for each write; never persist it or expose it in env/config.
-export async function getSession(signal?: AbortSignal): Promise<LocalSession> {
+let authEnabled: boolean | undefined;
+
+export function redirectToLogin() {
+  const { location } = window;
+  if (location.pathname === "/login" || new URLSearchParams(location.search).get("demo") === "1") return;
+  const next = location.pathname + location.search + location.hash;
+  location.replace(`/login?next=${encodeURIComponent(next)}`);
+}
+
+// A cross-origin bootstrap must work even when the API disables credentialed CORS.
+// Cache only the mode. Each write still obtains a fresh CSRF token.
+export async function getSession(signal?: AbortSignal, credentials: RequestCredentials = "omit"): Promise<LocalSession> {
   const response = await fetch(`${API_ORIGIN}/api/session`, {
     cache: "no-store",
+    credentials,
     signal,
   });
   if (!response.ok) throw new Error(await responseError(response));
@@ -39,6 +50,7 @@ export async function getSession(signal?: AbortSignal): Promise<LocalSession> {
   ) {
     throw new Error("無法取得有效的分析服務工作階段，請稍後再試。");
   }
+  authEnabled = session.auth_enabled === true;
   return session as LocalSession;
 }
 
@@ -49,13 +61,19 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     const session = await getSession(init?.signal ?? undefined);
     init?.signal?.throwIfAborted();
     headers.set("X-Tide-CSRF", session.csrf_token);
+  } else if (authEnabled === undefined && path !== "/health") {
+    await getSession(init?.signal ?? undefined);
+    init?.signal?.throwIfAborted();
   }
   const response = await fetch(`${API_ORIGIN}/api${path}`, {
     ...init,
     headers,
     cache: "no-store",
+    credentials: authEnabled ? "include" : "same-origin",
   });
+  if (response.status === 401 && path !== "/auth/login") redirectToLogin();
   if (!response.ok) throw new Error(await responseError(response));
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 export const getOverview = (filters: Filters, signal?: AbortSignal) =>
@@ -133,6 +151,7 @@ export function uploadJob(
         const request = new XMLHttpRequest();
         xhr = request;
         request.open("POST", `${API_ORIGIN}/api/jobs`);
+        request.withCredentials = session.auth_enabled === true;
         request.setRequestHeader("X-Tide-CSRF", session.csrf_token);
         request.upload.onprogress = (event) => {
           if (
@@ -154,6 +173,7 @@ export function uploadJob(
         };
         request.onload = () => {
           if (settled) return;
+          if (request.status === 401) redirectToLogin();
           let body: { id?: string; detail?: unknown } | null;
           try {
             body = JSON.parse(request.responseText);

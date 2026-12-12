@@ -12,6 +12,7 @@ def main():
     args = parser.parse_args()
     os.environ["DATABASE_URL"] = "sqlite:///:memory:"
     os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+    os.environ["TIDE_AUTH_ENABLED"] = "true"  # Include the optional login endpoints in the client contract.
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from app.main import app
 

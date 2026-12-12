@@ -1,0 +1,98 @@
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #dce7dc;
+    --muted: #91a698;
+    --surface: #142c26;
+    --canvas: #10231e;
+    --soft: #1f382e;
+    --border: #2a4035;
+    --green: #a6caad;
+    color-scheme: dark;
+  }
+  .sidebar .nav-item.active {
+    background: #284533;
+    color: #d5e6c9;
+  }
+  .button-dark {
+    background: #cae0b4;
+    color: #183424;
+    border-color: #cae0b4;
+  }
+  .button-dark:hover:not(:disabled) {
+    background: #d9eacb;
+    color: #183424;
+    border-color: #d9eacb;
+  }
+  .demo-banner {
+    background: #303b23;
+    border-color: #414c30;
+    color: #c5d1a2;
+  }
+  .stat-featured {
+    background: #365744;
+    border-color: #46634d;
+  }
+  .water-panel {
+    background: #213e2f;
+    border-color: #344c38;
+    color: #c4ddbc;
+  }
+  .water-panel-top,
+  .water-panel h2 {
+    color: #c4ddbc;
+  }
+  .water-panel > p,
+  .water-numbers span {
+    color: #92b092;
+  }
+  .water-numbers > div + div {
+    border-color: #415a40;
+  }
+  .water-badge {
+    background: #2d4931;
+    color: #bfd2b2;
+  }
+  .water-badge.turbid {
+    background: #463e28;
+    color: #dcc191;
+  }
+  .water-badge.pending {
+    background: var(--soft);
+    color: var(--muted);
+  }
+  .status-completed {
+    color: #9ac28a;
+  }
+  .status-processing {
+    color: #8fbac2;
+  }
+  .status-failed,
+  .status-stopped {
+    color: #d39b78;
+  }
+  .form-error {
+    background: #462e24;
+    color: #ecc0a3;
+  }
+  .notice {
+    background: #304229;
+    border-color: #415535;
+    color: #c1d5ac;
+  }
+  .notice.warning {
+    background: #493d26;
+    border-color: #584b2f;
+    color: #e2c48c;
+  }
+  .processing-notice {
+    background: #244131;
+    border-color: #375541;
+    color: #c2d9bb;
+  }
+  .processing-notice p {
+    color: #94b38f;
+  }
+  .dropzone.dragging {
+    background: #274431;
+  }
+}

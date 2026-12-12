@@ -41,7 +41,7 @@ def seed_legacy(engine, mode="predict"):
 def assert_head(engine):
     with engine.connect() as connection:
         context = MigrationContext.configure(connection)
-        assert context.get_current_revision() == "0002"
+        assert context.get_current_revision() == "0003"
         assert compare_metadata(context, Base.metadata) == []
     inspector = inspect(engine)
     assert {check["name"] for check in inspector.get_check_constraints("jobs")} == {
@@ -73,6 +73,7 @@ def test_legacy_stamp_and_round_trip_preserve_rows(engine):
     with engine.connect() as connection:
         config.attributes["connection"] = connection
         command.downgrade(config, "0001")
+    assert {"users", "auth_sessions"}.isdisjoint(inspect(engine).get_table_names())
     assert inspect(engine).get_check_constraints("jobs") == []
     assert_records(engine)
     init_database(engine)

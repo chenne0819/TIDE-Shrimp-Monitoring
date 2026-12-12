@@ -1,4 +1,10 @@
-import type { Job, JobStatus } from "./types";
+import type { Job, JobStatus, Track } from "./types";
+
+export const sexLabels: Record<Track["label"], string> = {
+  Male: "公蝦",
+  Female: "母蝦",
+  Unknown: "未判定",
+};
 
 export const modeLabels: Record<Job["mode"], string> = {
   general: "個體追蹤",

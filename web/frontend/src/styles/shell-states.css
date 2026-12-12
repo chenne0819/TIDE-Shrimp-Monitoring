@@ -1,0 +1,96 @@
+.app-footer {
+  padding: 21px 40px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.app-footer > span:first-child {
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #829789;
+}
+.state-panel {
+  min-height: 370px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding: 40px;
+  gap: 17px;
+}
+.state-panel > svg {
+  color: #81a68a;
+}
+.state-panel h2,
+.state-panel h1 {
+  font-size: 21px;
+}
+.state-panel p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--muted);
+  max-width: 420px;
+}
+.state-panel .button {
+  margin-top: 5px;
+}
+.state-panel .text-link {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 0;
+}
+.error-panel > svg {
+  color: #9d7654;
+}
+.loading-state {
+  display: grid;
+  gap: 20px;
+}
+.skeleton {
+  border-radius: 12px;
+  background: var(--border);
+}
+.skeleton-heading {
+  width: 200px;
+  height: 26px;
+  display: none;
+}
+.skeleton-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.skeleton-stat {
+  height: 155px;
+}
+.skeleton-chart {
+  height: 337px;
+}
+.count-label {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 12px;
+}
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--muted);
+  gap: 15px;
+}
+.pagination > div {
+  display: flex;
+  gap: 8px;
+}
+

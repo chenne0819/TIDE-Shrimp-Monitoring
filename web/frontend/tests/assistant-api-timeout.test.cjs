@@ -135,9 +135,9 @@ test("successful and rejected responses release their timer and scope listener",
     new Response("bad", { status: 500 }),
   ]) {
     let requestSignal;
-    const fixture = setup(async (_url, options) => {
+    const fixture = setup(async (url, options) => {
       requestSignal = options.signal;
-      return value;
+      return url.endsWith("/session") ? response(token) : value;
     });
     const scope = new AbortController();
     const operation = fixture.api.conversations(false, scope.signal);

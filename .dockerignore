@@ -1,0 +1,21 @@
+# The API/worker build context includes these sources only.
+**
+!web/backend/Dockerfile
+!web/backend/requirements-lock.txt
+!web/backend/alembic.ini
+!web/backend/app/*.py
+!web/backend/app/assistant/*.py
+!web/backend/app/routers/*.py
+!web/backend/app/services/*.py
+!web/backend/migrations/env.py
+!web/backend/migrations/script.py.mako
+!web/backend/migrations/versions/*.py
+!web/backend/scripts/worker_health.py
+!web/agent/skills/chart-selection/SKILL.md
+!web/agent/skills/shrimp-analysis/SKILL.md
+!web/agent/skills/shrimp-analysis/references/*.md
+!tracking/requirements.txt
+!tracking/general_track/*.py
+!tracking/general_track/modules/*.py
+!tracking/general_track/config.toml
+!tracking/shrimp_monitoring/*.py

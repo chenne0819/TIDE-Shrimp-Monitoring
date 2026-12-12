@@ -15,7 +15,7 @@ TIDE-Shrimp-Monitoring/
     storage/            # Local videos, outputs, inbox; excluded from Git
     scripts/            # Optional local startup tools
     docs/               # API, AI analysis, statistics and visual asset guides
-    compose.yaml        # Dedicated PostgreSQL service
+    compose.yaml        # PostgreSQL and the optional full application profile
 ```
 
 The web architecture delegates inference to the analyzer under `tracking/`. The worker creates a job-specific TOML from `tracking/general_track/config.toml` and calls the analyzer with `--config`. Each job enables both water and biometric monitoring and saves results with desktop preview disabled. Result videos automatically use EMA-smoothed sex labels and colors, calculated on video time, plus the smoothed male probability (`Pm`). The [threshold experiment](../tracking/docs/ema-threshold-results.md) replayed recorded wall-clock processing times. Its tuning results need separate validation on the video timeline. CSV and final per-ID majority voting retain the raw predictions, so a displayed label can differ from the final table. Existing completed videos are unchanged; submit a new analysis to generate a smoothed result. Standalone tracking supports the included four regressors and water checkpoint; OBB/CNN weights must be supplied separately as described in the [tracking setup](../tracking/README.md).
@@ -143,7 +143,7 @@ cd backend
 npm.cmd run dev
 ```
 
-For a production build, run `npm.cmd run build` then `npm.cmd start` in `web/frontend/`. An API without a worker leaves video jobs queued. PostgreSQL preserves records across restarts. Startup creates missing tables; this version does not provide a general migration framework for changes to existing columns.
+For a production build, run `npm.cmd run build` then `npm.cmd start` in `web/frontend/`. An API without a worker leaves video jobs queued. PostgreSQL preserves records across restarts. API and worker startup apply the versioned Alembic migrations.
 
 `NEXT_PUBLIC_API_URL` in `web/frontend/.env.local` defaults to `http://localhost:8000`. Include the actual frontend origin in backend `CORS_ORIGINS`. Next.js embeds `NEXT_PUBLIC_*` values at build time, so rebuild after changing them.
 
@@ -157,7 +157,13 @@ The frontend obtains an in-memory CSRF token from `GET /api/session` and sends `
 
 Recording lists refresh for jobs submitted through the inbox or other windows. After transfer completes, the upload page waits for server commitment and no longer offers transport cancellation. If the outcome is unknown after a disconnect, inspect the recording list before resubmitting. Aborting a browser transfer does not cancel an already-created analysis.
 
-**CSRF tokens are not account authentication or record-level authorization.** Local CLI clients can obtain them. This version is for trusted local/internal use, with one API process. Public hosting requires authentication, data isolation, HTTPS, quotas, shared session/task handling where applicable, storage retention and backups. API and database startup defaults bind to localhost.
+### Optional LAN login
+
+Local installations default to `TIDE_AUTH_ENABLED=false`. For a shared LAN workspace, set it to `true` in `web/.env`, create an account with `python -m app.manage create-user observer` from `web/backend/`, and restart the API. Set `TRUSTED_HOSTS`, `CORS_ORIGINS`, the listener addresses and the frontend's build-time `NEXT_PUBLIC_API_URL` for the LAN hostname. Use the same hostname and scheme for both ports so browsers can send the media cookie. All signed-in users share the workspace. Synthetic demo pages remain accessible to visitors.
+
+Use `set-password`, `disable-user` or `list-users` through the same CLI. `TIDE_AUTH_SESSION_HOURS` controls the sliding session lifetime (default 12 hours). Set `TIDE_AUTH_COOKIE_SECURE=true` for HTTPS. Beyond a trusted LAN, HTTPS and a reverse proxy with request limits are required. Plan for record permissions, quotas, retention and backups. [Backend account management](backend/README.md#optional-shared-workspace-login)
+
+When login is enabled, visitors can open `/assistant?demo=1` to see a synthetic chart. Signing in enables saved demo conversations and model-backed questions.
 
 ## Meaning of the results
 
@@ -251,6 +257,31 @@ Validate a short standalone run and inspect `monitoring.json` fields `reference_
 
 The application does not infer capture time from embedded video metadata, filenames or file modification time. `recorded_at` drives daily statistics; `created_at` separately records server creation time. UI/filter dates use Asia/Taipei. Keep test databases separate from farm records and supply the correct capture time.
 
+## Docker deployment
+
+Run Compose from `web/`. Set a private `POSTGRES_PASSWORD` in `.env`. The existing `docker compose up -d db` command starts PostgreSQL alone. The `app` profile adds the API, worker and production Next.js server.
+
+```sh
+docker compose --profile app up -d --build
+docker compose --profile app ps
+docker compose --profile app logs worker
+docker compose --profile app down
+```
+
+Open `http://localhost:3000`. At `http://localhost:8000/api/health`, a ready stack reports `database: connected` and `worker: online`. API startup applies Alembic migrations. PostgreSQL uses the existing `postgres_data` volume. The API and worker share a separate `storage` volume for uploads, results and the inbox. Ordinary `down` preserves them. Adding `-v` removes the project's named volumes and their data.
+
+The worker mounts `tracking/model` read-only. Set `TIDE_MODEL_DIR` to use a different host directory with the same model layout. Supply the compatible weights before submitting inference jobs. The worker uses the API's Python 3.12 environment for queue management and a separate Python 3.14 environment with CPU PyTorch for analysis. On a host with NVIDIA container support, build and start the CUDA 12.6 variant with:
+
+```sh
+docker compose -f compose.yaml -f compose.gpu.yaml --profile app up -d --build
+```
+
+Published ports bind to loopback by default. For LAN use, configure `TIDE_BIND_ADDRESS`, optional `TIDE_WEB_PORT` and `TIDE_API_PORT`, `TRUSTED_HOSTS` and `CORS_ORIGINS`. Keep `127.0.0.1` in trusted hosts for the API health check. Set `NEXT_PUBLIC_API_URL` in the Compose environment to the API URL reachable **from the browser**, then rebuild the frontend. PostgreSQL remains bound to loopback. Containers connect internally to `db:5432` using the raw Compose password, including any reserved URL characters.
+
+Enable LAN login with `TIDE_AUTH_ENABLED=true`, then run `docker compose --profile app exec api python -m app.manage create-user observer`. Use HTTPS, Secure cookies and a reverse proxy for deployment beyond a trusted LAN.
+
+The API image includes the OpenAI provider. To use it, set `TIDE_AI_PROVIDER=openai`, `TIDE_AI_MODEL` and the server-side `OPENAI_API_KEY` in the Compose environment. The local Codex provider uses `backend/requirements-ai-codex-lock.txt` and a Codex login under the account running the API.
+
 ## Animation and checks
 
 The landing page uses a layered, scroll-driven Canvas: the camera pans from surface to bed while a shrimp crosses right to left, blending three transparent poses. Scrolling backward reverses it; stopping freezes it. Copy fades early, with skip and reduced-motion support. This is generated-image animation, not footage or inference.
@@ -268,6 +299,8 @@ npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd run build
 ```
+
+For browser tests, install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e` from `web/frontend/`. The runner starts Next.js and FastAPI on loopback ports and seeds separate temporary SQLite databases for the local and login-enabled flows. It uses `web/.venv` when available. Set `TIDE_BACKEND_PYTHON` to select another Python with the backend requirements installed. These tests run without the video worker or model weights.
 
 The Windows database-helper tests run from `web/` with `pwsh -NoProfile -File scripts/tests/test-local-db.ps1`. They use temporary folders and fake PostgreSQL executables, not a real database.
 

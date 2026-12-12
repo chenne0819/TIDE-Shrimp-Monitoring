@@ -1,5 +1,5 @@
 "use client";
-import { modeLabels } from "@/lib/labels";
+import { modeLabels, sexLabels } from "@/lib/labels";
 import { usePollingResource } from "@/lib/use-polling-resource";
 import Link from "next/link";
 import { useCallback, useState } from "react";
@@ -341,9 +341,9 @@ export function RecordingDetail({ id, demo }: { id: string; demo: boolean }) {
                             <td>
                               {track.label === "Male" || track.label === "Female" ? (
                                 <span className={`sex-label sex-${track.label.toLowerCase()}`}>
-                                  {track.label.toLowerCase()}
+                                  {sexLabels[track.label]}
                                 </span>
-                              ) : "未判定"}
+                              ) : sexLabels.Unknown}
                             </td>
                             <td>{track.observations}</td>
                             <td>{formatNumber(track.length_mm)}</td>

@@ -1,0 +1,61 @@
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex-wrap: wrap;
+  margin-bottom: 27px;
+}
+.filter-date,
+.filter-pond {
+  display: flex;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 41px;
+  gap: 10px;
+  padding: 0 12px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.filter-date input {
+  border: 0;
+  padding: 0;
+  max-width: 112px;
+  font-size: 11px;
+  color: var(--ink);
+  height: 32px;
+  min-width: 0;
+}
+.filter-date input::-webkit-calendar-picker-indicator {
+  opacity: 0.4;
+  width: 12px;
+  margin: 0;
+}
+.filter-pond select {
+  border: 0;
+  padding-right: 5px;
+  font-size: 11px;
+  min-width: 105px;
+  height: 36px;
+}
+.date-to {
+  font-size: 10px;
+  color: #91a097;
+  margin: 0 1px;
+}
+.filter-hint,
+.clear-filter {
+  font-size: 10px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 2px;
+}
+.clear-filter {
+  padding: 8px;
+}
+.clear-filter:hover {
+  color: var(--green);
+}

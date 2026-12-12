@@ -1,0 +1,18 @@
+# Only the application source, build inputs and public illustration assets are sent.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!next.config.ts
+!next-env.d.ts
+!tsconfig.json
+!src/**/*.ts
+!src/**/*.tsx
+!src/**/*.css
+!src/app/favicon.ico
+!public/images/*.webp
+!public/images/swim/*.webp
+**/.env*
+**/.venv/
+**/node_modules/
+**/storage/

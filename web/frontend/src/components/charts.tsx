@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import type { Overview } from "@/lib/types";
 import { formatNumber } from "@/lib/api";
+import { sexLabels } from "@/lib/labels";
 const tooltipStyle = {
   background: "var(--surface)",
   border: "1px solid var(--border)",
@@ -231,8 +232,8 @@ export function DistributionChart({
 }
 export function SexChart({ data }: { data: Overview["sex"] }) {
   const segments = [
-    { name: "female", value: data.female, color: "#16a34a" },
-    { name: "male", value: data.male, color: "#2563eb" },
+    { name: sexLabels.Female, value: data.female, color: "#16a34a" },
+    { name: sexLabels.Male, value: data.male, color: "#2563eb" },
   ];
   const total = data.male + data.female;
   return (

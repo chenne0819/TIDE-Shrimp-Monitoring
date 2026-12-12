@@ -9,6 +9,7 @@ export type Track = Schemas["TrackResponse"];
 export type Daily = Schemas["Daily"];
 export type Overview = Schemas["Overview"];
 export type LocalSession = Schemas["LocalSession"];
+export type Account = Schemas["Account"];
 export type Health = Schemas["Health"];
 
 type OverviewQuery = NonNullable<operations["overview_api_overview_get"]["parameters"]["query"]>;

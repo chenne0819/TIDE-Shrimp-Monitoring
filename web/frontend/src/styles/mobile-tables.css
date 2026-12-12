@@ -1,0 +1,28 @@
+/* Keep operational labels readable on phones; tables scroll within their panel. */
+@media (max-width: 700px) {
+  .breadcrumb,
+  .workspace-badge,
+  .stat-title,
+  .stat-card > p,
+  .stat-value > span,
+  .panel-heading p,
+  .chart-footnote,
+  .measurement-note {
+    font-size: 11px;
+    line-height: 1.65;
+  }
+  .job-table th {
+    font-size: 11px;
+  }
+  .job-table td {
+    font-size: 12px;
+  }
+  .segmented button {
+    font-size: 11px;
+    min-height: 32px;
+  }
+  .page-heading > div > p:not(.page-kicker) {
+    font-size: 12px;
+  }
+}
+

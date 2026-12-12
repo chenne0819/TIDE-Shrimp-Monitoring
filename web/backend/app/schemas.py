@@ -1,7 +1,7 @@
 """Response contracts. Timestamp strings retain the offset emitted by storage.aware."""
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 
 Timestamp = Annotated[str, Field(json_schema_extra={"format": "date-time"})]
@@ -20,9 +20,20 @@ class HealthUnavailable(BaseModel):
     worker: Literal["unknown"]
 
 
+class Account(BaseModel):
+    username: str
+
+
+class Login(BaseModel):
+    username: str = Field(min_length=1, max_length=80)
+    password: SecretStr = Field(min_length=1, max_length=1024)
+
+
 class LocalSession(BaseModel):
     csrf_token: str
     max_upload_bytes: int
+    auth_enabled: bool
+    user: Account | None = None
 
 
 class JobResponse(BaseModel):

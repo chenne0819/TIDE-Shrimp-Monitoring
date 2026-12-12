@@ -1,0 +1,249 @@
+/* One brand palette; landing has an intentional ocean theme, the application
+   follows the system preference. Layer order: content 0, navigation 10, modal 20.
+   Shape scale: panels 14px, controls 8px, compact badges 5px. */
+:root {
+  --ink: #1a3531;
+  --muted: #71817a;
+  --surface: #fff;
+  --canvas: #f4f7f4;
+  --soft: #edf3ee;
+  --border: #e3e9e4;
+  --green: #216151;
+  --lime: #d7eb9b;
+  --ocean: #071e20;
+  --font-body:
+    var(--font-geist), "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color-scheme: light;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  font-family:
+    var(--font-geist), "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: var(--canvas);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+button,
+a,
+input,
+select,
+summary {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+button {
+  color: inherit;
+}
+button,
+a {
+  touch-action: manipulation;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #7fae88;
+  outline-offset: 4px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+button svg,
+a svg {
+  flex-shrink: 0;
+}
+input,
+select {
+  color: var(--ink);
+  background: var(--surface);
+}
+fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+fieldset:disabled {
+  opacity: 0.55;
+}
+button {
+  border: 0;
+  background: none;
+}
+::selection {
+  background: #cadf98;
+  color: #153c31;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 20px;
+  z-index: 30;
+  background: var(--lime);
+  color: #163c32;
+  padding: 14px 20px;
+  border-radius: 8px;
+}
+.skip-link:focus {
+  top: 15px;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 19px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    border-color 0.2s;
+}
+.button:hover:not(:disabled) {
+  background: var(--soft);
+  border-color: #b9cbbd;
+}
+.button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.button-dark {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.button-dark:hover:not(:disabled) {
+  background: #2d5949;
+  color: #fff;
+  border-color: #2d5949;
+}
+.button-lime {
+  background: var(--lime);
+  border-color: var(--lime);
+  color: #193d32;
+}
+.button-lime:hover {
+  background: #e0f2b5 !important;
+  border-color: #e0f2b5 !important;
+}
+.button-small {
+  min-height: 35px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 550;
+  font-size: 13px;
+}
+.text-link:hover {
+  color: #538367;
+}
+.icon-button {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.icon-button svg {
+  width: 21px;
+  height: 21px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  color: inherit;
+}
+.brand > svg {
+  color: currentColor;
+}
+.brand > span {
+  font-size: 25px;
+  letter-spacing: 1px;
+  font-weight: 650;
+  line-height: 1;
+}
+.brand-chinese {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  margin-left: 10px;
+  border-left: 1px solid currentColor;
+  padding-left: 12px;
+  opacity: 0.8;
+}
+.brand .brand-caption {
+  font-size: 8px;
+  line-height: 1.45;
+  letter-spacing: 1.6px;
+  font-weight: 450;
+  max-width: 80px;
+  white-space: normal;
+  margin-left: 12px;
+  opacity: 0.5;
+}
+.mobile-menu {
+  display: none;
+}
+.page-width {
+  max-width: 1360px;
+  margin-left: auto;
+  margin-right: auto;
+  width: calc(100% - 112px);
+}
+

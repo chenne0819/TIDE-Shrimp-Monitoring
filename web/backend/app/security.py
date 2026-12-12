@@ -76,7 +76,8 @@ class LocalRequestProtection:
 
         is_upload = scope["path"].rstrip("/") == "/api/jobs"
         is_assistant = scope["path"].startswith("/api/assistant/")
-        if scope["method"] == "POST" and (is_upload or is_assistant):
+        is_login = scope["path"].rstrip("/") == "/api/auth/login"
+        if scope["method"] == "POST" and (is_upload or is_assistant or is_login):
             body_limit = self.body_limit if is_upload else 16 * 1024
             lengths = headers.getlist("content-length")
             if lengths:

@@ -1,0 +1,277 @@
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 23px;
+}
+.stats-grid.stats-grid-measurements {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.stats-grid-measurements .stat-value-empty {
+  font-size: 21px;
+  letter-spacing: 0;
+}
+.trend-panel .panel-heading,
+.distribution-panel .panel-heading {
+  flex-wrap: wrap;
+}
+.trend-panel .segmented,
+.distribution-panel .segmented {
+  max-width: 100%;
+}
+.stat-card {
+  padding: 21px 21px 17px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.stat-title {
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--muted);
+}
+.stat-title svg {
+  color: #8caa96;
+}
+.stat-value {
+  font-size: 34px;
+  font-weight: 550;
+  letter-spacing: -1.4px;
+  margin-top: 18px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.stat-value span {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--muted);
+  letter-spacing: 0;
+  margin-left: 7px;
+}
+.stat-card p {
+  font-size: 9px;
+  margin-top: 15px;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stat-featured {
+  background: #173f35;
+  color: #f4f7ed;
+  border-color: #173f35;
+}
+.stat-featured .stat-title {
+  color: #c7d7c8;
+}
+.stat-featured .stat-title svg {
+  color: #c9e597;
+}
+.stat-featured .stat-value span,
+.stat-featured p {
+  color: #aec8b5;
+}
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(250px, 1fr);
+  gap: 21px;
+  margin-bottom: 21px;
+}
+.chart-panel,
+.recordings-panel,
+.video-panel,
+.observation-summary {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+  overflow: hidden;
+}
+.panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 23px 24px 0;
+}
+.panel-heading h2 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.panel-heading p {
+  font-size: 10px;
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.panel-heading .text-link {
+  font-size: 11px;
+  margin-top: 3px;
+  color: var(--green);
+}
+.segmented {
+  display: flex;
+  background: var(--soft);
+  padding: 3px;
+  border-radius: 7px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.segmented button {
+  font-size: 10px;
+  border-radius: 5px;
+  padding: 6px 10px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.segmented button:hover {
+  color: var(--ink);
+}
+.segmented button.selected {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px #26473510;
+  font-weight: 600;
+}
+.chart-axis-label {
+  font-size: 9px;
+  color: var(--muted);
+  margin: 24px 24px 0;
+}
+.chart-box {
+  height: 205px;
+  width: 100%;
+  padding: 0 18px 0 15px;
+}
+.chart-footnote {
+  font-size: 9px;
+  color: var(--muted);
+  padding: 10px 24px 17px;
+}
+.water-panel {
+  background: #e6efe6;
+  border: 1px solid #dce6da;
+  border-radius: 12px;
+  padding: 25px 25px 21px;
+  display: flex;
+  flex-direction: column;
+  min-height: 335px;
+  color: #285542;
+}
+.water-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+}
+.water-panel h2 {
+  font-size: 21px;
+  line-height: 1.5;
+  margin-top: 18px;
+  letter-spacing: -0.3px;
+  font-weight: 500;
+}
+.water-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 23px;
+}
+.water-numbers > div + div {
+  border-left: 1px solid #cddacb;
+  padding-left: 20px;
+}
+.water-numbers strong {
+  font-size: 28px;
+  font-weight: 550;
+  line-height: 1.1;
+}
+.water-numbers span {
+  display: block;
+  margin-top: 7px;
+  font-size: 9px;
+  color: #627c67;
+}
+.water-panel > p {
+  font-size: 9px;
+  line-height: 1.8;
+  color: #6a806f;
+  margin-top: 20px;
+}
+.water-panel > a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-top: auto;
+  padding-top: 21px;
+}
+.water-panel > a:hover {
+  text-decoration: underline;
+}
+.distribution-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 21px;
+  margin-bottom: 23px;
+}
+.distribution-box {
+  height: 210px;
+  margin-bottom: 13px;
+}
+.sex-panel .panel-heading {
+  padding-bottom: 0;
+}
+.donut-wrap {
+  position: relative;
+  margin-top: -3px;
+}
+.donut-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+}
+.donut-center strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.8px;
+  font-weight: 550;
+}
+.donut-center span {
+  font-size: 9px;
+  color: var(--muted);
+  display: block;
+  margin-top: 4px;
+}
+.chart-legend {
+  padding: 0 24px 23px;
+  display: grid;
+  gap: 9px;
+}
+.chart-legend > div {
+  display: flex;
+  align-items: center;
+  font-size: 10px;
+  gap: 7px;
+}
+.legend-key {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.chart-legend strong {
+  margin-left: auto;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+.chart-legend > div > span:last-child {
+  color: var(--muted);
+  min-width: 32px;
+  text-align: right;
+}

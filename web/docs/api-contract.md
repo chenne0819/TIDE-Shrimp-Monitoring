@@ -10,7 +10,7 @@ API media URLs are /api/... relative to the API origin, not web origin. Complete
 
 ## Endpoints
 
-- GET /session → `{csrf_token: string, max_upload_bytes: number}`, `Cache-Control: no-store`. Fetch a fresh token before POST and send it as `X-Tide-CSRF`. The frontend does this automatically. By default the token rotates on API restart. Processes sharing a server-side `TIDE_CSRF_SECRET` derive the same token until the secret rotates. Local CLI clients may obtain a token without an Origin. Any supplied untrusted Origin is rejected, as are untrusted Host values. This is local CSRF protection, not multi-user authentication; keep the API on loopback.
+- GET /session → `{csrf_token: string, max_upload_bytes: number, auth_enabled: boolean, user?: {username: string} | null}`, `Cache-Control: no-store`. Fetch a fresh token before POST and send it as `X-Tide-CSRF`. The frontend does this automatically. By default the token rotates on API restart. Processes sharing a server-side `TIDE_CSRF_SECRET` derive the same token until the secret rotates. Local CLI clients may obtain a token without an Origin. Any supplied untrusted Origin is rejected, as are untrusted Host values. With login enabled, the response includes the current user when a valid cookie is supplied.
 - GET /health → `{status, database, worker}`. Health does not substitute sample results when unavailable.
 - POST /jobs multipart: `file`, `pond` (default A-01), `recorded_at` (ISO datetime with timezone or date), `mode` (default general), `water_policy` (default report), optional `max_frames` positive integer. → Job (202). UI should label frame limit as an optional test limit; default is whole video.
 - GET /jobs?start_date=&end_date=&pond=&status=&limit=20&offset=0 → `{items: Job[], total: number}`.
@@ -31,7 +31,15 @@ Browser video/image elements and download navigation may send `Sec-Fetch-Site: c
 
 PostgreSQL provides the durable queue; a separate worker claims jobs and invokes the analyzer without a shell. The worker writes a job-specific TOML derived from `tracking/general_track/config.toml` and invokes `general_track.run_track --config`. It resolves model/tracker paths against the template, sets the job video, output directory, frame limit and water policy, enables water and biometric monitoring, and disables preview/debug/crop output. Local paths resolve from `web/`: `ANALYZER_ROOT=../tracking`, `ANALYZER_PYTHON=../.venv/Scripts/python.exe` on Windows (`../.venv/bin/python` on Linux), and `STORAGE_ROOT=./storage`. Set the interpreter explicitly; the removed `tracking/.venv` is no longer the tracking environment. Keep uploads/output out of Git. The separate worker CLI still supports `--once`. Inbox accepts completed videos through `.ready` markers and same-stem JSON metadata. Heartbeats, conservative stale-job recovery and FFmpeg export remain worker responsibilities. API requests do not execute inference directly.
 
-Scope: local/internal trusted deployment. No login yet; bind local services to localhost and document authentication/reverse proxy required before public hosting.
+### Optional authentication
+
+`TIDE_AUTH_ENABLED=false` is the local default. When enabled, all API routes including file downloads, HEAD and Range reads require a session except `GET /health`, `GET /session` and `POST /auth/login`. CORS allows credentialed requests from the configured origins in this mode.
+
+- `POST /auth/login` takes JSON `{"username":"…","password":"…"}` and the CSRF header. Success returns `{"username":"…"}` and sets the HttpOnly, SameSite=Lax `tide_session` cookie at `/api`. Invalid credentials or a disabled user return 401. Repeated attempts return 429 with `Retry-After` in seconds.
+- `GET /auth/me` returns the signed-in username. Absent, expired or revoked sessions return 401 with a Traditional Chinese detail.
+- `POST /auth/logout` requires the CSRF header, revokes the session, clears the cookie and returns 204.
+
+The cookie and database expiry slide together with authenticated activity. The default is 12 hours. Use the same hostname for frontend and API. Enable login, HTTPS, Secure cookies and a reverse proxy for exposure beyond a trusted LAN.
 
 ## AI analysis
 

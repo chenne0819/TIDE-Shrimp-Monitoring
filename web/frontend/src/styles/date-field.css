@@ -1,0 +1,203 @@
+/* Portable HTML date picker: native picker windows are intentionally avoided. */
+.date-field {
+  position: relative;
+  min-width: 0;
+  width: 100%;
+}
+.date-field-control {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 0 9px;
+}
+.date-field .date-field-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.date-field .date-field-input::placeholder {
+  color: var(--muted);
+}
+.date-field .date-field-input:focus-visible {
+  outline-offset: 1px;
+}
+.date-field-toggle,
+.date-field-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 30px;
+  padding: 0;
+  color: var(--muted);
+  border-radius: 5px;
+}
+.date-field-toggle:hover,
+.date-field-close:hover {
+  color: var(--green);
+  background: var(--soft);
+}
+.date-field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #b06745;
+  white-space: normal;
+}
+.date-field-panel {
+  position: fixed;
+  z-index: 25;
+  width: min(286px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 14px 45px #173b3220;
+}
+.date-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.date-field-month {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0 14px;
+}
+.date-field-month strong {
+  font-size: 14px;
+  font-weight: 550;
+}
+.date-field-month button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.date-field-month button:hover:not(:disabled) {
+  background: var(--soft);
+}
+.date-field-weekdays,
+.date-field-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+.date-field-weekdays {
+  margin-bottom: 7px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.date-field-weekdays span {
+  padding: 4px 0;
+}
+.date-field-days button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 31px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.date-field-days button:hover:not(:disabled) {
+  background: var(--soft);
+}
+.date-field-days button:disabled {
+  opacity: 0.28;
+}
+.date-field-days button.date-field-today {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.date-field-days button.date-field-selected {
+  color: #173f35;
+  background: var(--lime);
+  font-weight: 650;
+}
+.date-field-days button.date-field-selected:hover {
+  background: #c8e58a;
+}
+.date-field-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  border-top: 1px solid var(--border);
+  margin-top: 13px;
+  padding-top: 12px;
+}
+.date-field-footer button {
+  font-size: 11px;
+  color: var(--green);
+  min-height: 26px;
+  padding: 2px 4px;
+}
+.date-field-footer button:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.filter-date > .date-field {
+  width: 132px;
+  flex: 1;
+}
+.filter-date .date-field-control {
+  border: 0;
+  padding: 0;
+  min-height: 36px;
+}
+.filter-date .date-field-input {
+  font-size: 11px;
+}
+.filter-date .date-field-toggle {
+  width: 22px;
+}
+.filter-date .date-field-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 11;
+  min-width: 210px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px #173b3210;
+}
+@media (max-width: 700px) {
+  .date-field .date-field-input {
+    font-size: 16px;
+  }
+  .filter-date .date-field-input {
+    font-size: 11px;
+  }
+  .date-field-days button {
+    min-height: 32px;
+  }
+}
+

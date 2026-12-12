@@ -1,0 +1,12 @@
+.login-page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 24px;
+  background: var(--soft);
+}
+.login-form {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 26rem);
+}

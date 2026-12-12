@@ -26,7 +26,7 @@ python -m alembic downgrade 0001
 python -m alembic upgrade head
 ```
 
-Revision `0001` records the original core and assistant tables. On a legacy database, existing tables and rows are kept, missing baseline tables are created, and Alembic stamps the baseline automatically. Revision `0002` checks existing values before adding the job and track constraints. If it reports an invalid value, correct that column in the affected records and rerun the upgrade. Downgrading to `0001` removes the checks and retains the data.
+Revision `0001` records the original core and assistant tables. On a legacy database, existing tables and rows are kept, missing baseline tables are created, and Alembic stamps the baseline automatically. Revision `0002` checks existing values before adding the job and track constraints. If it reports an invalid value, correct that column in the affected records and rerun the upgrade. Revision `0003` adds users and hashed sessions. Downgrading through `0003` drops both account tables. Downgrading to `0001` also removes the job and track checks and preserves the observation records.
 
 ## Configuration
 
@@ -36,9 +36,22 @@ Relative settings such as `STORAGE_ROOT=storage` and `ANALYZER_ROOT=../tracking`
 
 `CORS_ORIGINS` is a comma-separated list of complete frontend origins. `TRUSTED_HOSTS` contains API hostnames without scheme/port, defaulting to `localhost,127.0.0.1`. `MAX_UPLOAD_BYTES` defaults to 2 GiB and is enforced during parsing, with an additional bounded form-data allowance for the total body. Defaults: `ANALYZER_TIMEOUT_SECONDS=86400`, `WORKER_LEASE_SECONDS=180` (minimum 30), `WORKER_POLL_SECONDS=3`. API and worker must share access to storage and the analyzer environment.
 
+## Optional shared-workspace login
+
+Login defaults to off. To enable it, set `TIDE_AUTH_ENABLED=true` in the backend environment, create a user, and restart the API. Run the following commands from this directory. The first two prompt for the password twice.
+
+```sh
+python -m app.manage create-user observer
+python -m app.manage set-password observer
+python -m app.manage list-users
+python -m app.manage disable-user observer
+```
+
+All active users share the recordings and assistant history. Password changes and disabling an account revoke its sessions. Login uses salted scrypt hashes. The database stores only SHA-256 hashes of session tokens. Login throttling is per username and client address in each API process. Authenticated requests renew the HttpOnly, SameSite=Lax cookie and its database expiry. Set `TIDE_AUTH_SESSION_HOURS` to change the 12-hour inactivity limit. Use `TIDE_AUTH_COOKIE_SECURE=true` when serving HTTPS. The worker and inbox operate independently of browser sessions.
+
 ## Upload and results
 
-Every POST, including retry, needs `X-Tide-CSRF`. Obtain `csrf_token` from `GET /api/session`; the frontend does this automatically. Do not cache the token across API restarts. CLI requests without Origin still require it; supplied Origins must be allowed. By default each process generates a random token at startup. To share a token across API processes, set the same high-entropy server-side `TIDE_CSRF_SECRET` in their environments. Rotating the secret rotates the token. CSRF protection guards browser requests. User authentication requires a separate mechanism.
+Every POST, including retry, needs `X-Tide-CSRF`. Obtain `csrf_token` from `GET /api/session`; the frontend does this automatically. Do not cache the token across API restarts. CLI requests without Origin still require it; supplied Origins must be allowed. By default each process generates a random token at startup. To share a token across API processes, set the same high-entropy server-side `TIDE_CSRF_SECRET` in their environments. Rotating the secret rotates the token. When login is enabled, retain the session cookie from login for subsequent requests. Login and logout also require the CSRF header.
 
 Example from a directory containing your own `sample.mp4`:
 
@@ -79,7 +92,7 @@ PostgreSQL `FOR UPDATE SKIP LOCKED` lets workers claim different jobs. The claim
 
 After a worker exits and its lease expires, another worker marks the stale job failed; it does **not** rerun inference automatically. `POST /api/jobs/{id}/retry` re-queues failed or stopped jobs in a supported mode. Retired modes return HTTP 409 and require a new upload. Each attempt has a separate output directory; an old process that lost its lease cannot publish results. Retry retains `water_policy`, so `stop` may stop again. Logs stay under `web/storage/jobs/{id}/attempt-*/`.
 
-This local/internal version has no accounts, record permissions or upload quotas. Before public deployment add authentication, HTTPS, reverse-proxy limits, storage management and backups. Extensions and size are validated first; worker decoding rejects invalid video content with a failed state rather than fabricated success.
+For exposure beyond a trusted LAN, enable login and deploy HTTPS and a reverse proxy with request limits. Plan record permissions, quotas, retention and backups for a shared installation. Extensions and size are validated first; worker decoding rejects invalid video content with a failed state rather than fabricated success.
 
 ## Frontend API types
 

@@ -16,6 +16,7 @@ import {
 } from "@phosphor-icons/react";
 import { Brand } from "./brand";
 import { ServiceStatus } from "./service-status";
+import { AccountMenu } from "./account-menu";
 
 export function AppShell({
   children,
@@ -62,6 +63,7 @@ export function AppShell({
           ))}
         </nav>
         <div className="sidebar-bottom">
+          {!demo && <AccountMenu />}
           <div className="sidebar-note">
             <WavesIcon size={26} />
             <p>

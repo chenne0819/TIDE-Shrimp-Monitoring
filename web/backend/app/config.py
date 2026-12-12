@@ -15,6 +15,13 @@ def app_path(value: str) -> Path:
     return (path if path.is_absolute() else APP_ROOT / path).resolve()
 
 
+def env_flag(name: str) -> bool:
+    value = os.getenv(name, "false").strip().lower()
+    if value not in {"true", "false"}:
+        raise ValueError(f"{name} 必須是 true 或 false。")
+    return value == "true"
+
+
 @dataclass(frozen=True)
 class Settings:
     database_url: str
@@ -28,6 +35,9 @@ class Settings:
     analyzer_timeout_seconds: int = 24 * 60 * 60
     poll_seconds: float = 3
     csrf_secret: str | None = field(default=None, repr=False)
+    auth_enabled: bool = False
+    auth_cookie_secure: bool = False
+    auth_session_hours: int = 12
 
     def __post_init__(self):
         if not self.database_url.strip():
@@ -38,6 +48,8 @@ class Settings:
             raise ValueError("CORS_ORIGINS 必須列出可信任的網頁來源，不能使用 * 或 null。")
         if self.max_upload_bytes < 1:
             raise ValueError("MAX_UPLOAD_BYTES 必須大於零。")
+        if self.auth_session_hours < 1:
+            raise ValueError("TIDE_AUTH_SESSION_HOURS 必須大於零。")
 
     @classmethod
     def from_env(cls):
@@ -51,6 +63,9 @@ class Settings:
         return cls(
             database_url=database_url,
             csrf_secret=os.getenv("TIDE_CSRF_SECRET") or None,
+            auth_enabled=env_flag("TIDE_AUTH_ENABLED"),
+            auth_cookie_secure=env_flag("TIDE_AUTH_COOKIE_SECURE"),
+            auth_session_hours=int(os.getenv("TIDE_AUTH_SESSION_HOURS", "12")),
             storage_root=app_path(os.getenv("STORAGE_ROOT", "storage")),
             analyzer_root=analyzer_root,
             analyzer_python=app_path(os.getenv("ANALYZER_PYTHON") or str(default_python)),

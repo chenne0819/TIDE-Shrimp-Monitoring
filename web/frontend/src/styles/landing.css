@@ -1,0 +1,274 @@
+/* Cinematic landing */
+.landing {
+  position: relative;
+  background: var(--ocean);
+  color: #f0f4ed;
+  /* Let the current sticky scene follow the document scroll container. */
+  overflow: clip;
+  color-scheme: dark;
+  --surface: #0d2a2b;
+  --border: #34504d;
+  --soft: #183b38;
+  --ink: #f0f4ed;
+}
+.landing-header {
+  padding: 0 max(56px, calc((100% - 1424px) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 10;
+  background: rgb(7 30 32 / 50%);
+  -webkit-backdrop-filter: blur(14px) saturate(115%);
+  backdrop-filter: blur(14px) saturate(115%);
+  border-bottom: 1px solid rgb(223 239 230 / 14%);
+}
+.landing-header .brand-caption {
+  display: none;
+}
+.landing-nav {
+  display: flex;
+  gap: 32px;
+  margin-left: auto;
+  margin-right: 30px;
+  color: #e0eae4;
+}
+.landing-nav a:hover {
+  color: var(--lime);
+}
+.nav-button {
+  background: transparent;
+  color: #dce7dd;
+  border-color: #506761;
+}
+.hero {
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  padding: 30px 56px 85px;
+  margin: 0 auto;
+}
+.hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+}
+.hero-image img {
+  object-fit: cover;
+  object-position: 63% 47%;
+}
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.hero-copy {
+  padding-top: 10px;
+  width: 650px;
+  max-width: 55%;
+  position: relative;
+}
+.eyebrow {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #abbdad;
+  display: block;
+  margin-bottom: 32px;
+}
+.hero h1 {
+  font-size: clamp(48px, 5.6vw, 84px);
+  line-height: 1.25;
+  letter-spacing: -2px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.hero h1 span {
+  color: var(--lime);
+}
+.hero-copy > p {
+  font-size: 16px;
+  line-height: 1.95;
+  margin-top: 29px;
+  letter-spacing: 0.3px;
+  color: #b6c7bf;
+}
+.hero-actions {
+  display: flex;
+  gap: 27px;
+  align-items: center;
+  margin-top: 38px;
+}
+.hero-actions .button {
+  height: 50px;
+  padding: 0 23px;
+  font-size: 14px;
+  gap: 29px;
+}
+.hero-actions .text-link {
+  color: #d5e1d6;
+  font-size: 13px;
+}
+.hero-actions .text-link:hover {
+  color: var(--lime);
+}
+.observation-section {
+  padding-top: 98px;
+  padding-bottom: 115px;
+}
+.landing h2 {
+  font-size: clamp(29px, 3.2vw, 44px);
+  line-height: 1.45;
+  letter-spacing: -0.8px;
+  font-weight: 500;
+}
+.observation-heading > p:last-child {
+  color: #9cb3a9;
+  margin-top: 22px;
+  line-height: 1.8;
+}
+.observation-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  margin-top: 56px;
+}
+.observation-media {
+  margin: 0;
+}
+.observation-image {
+  position: relative;
+  aspect-ratio: 1.25;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #133335;
+}
+.observation-image img {
+  object-fit: cover;
+  object-position: 80% 50%;
+  transform: scale(1.2);
+}
+.feature-list {
+  display: grid;
+}
+.feature-list article {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 30px 0;
+  border-bottom: 1px solid #274440;
+}
+.feature-list article:first-child {
+  padding-top: 0;
+}
+.feature-list article:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.feature-list article > svg:first-child {
+  color: var(--lime);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.feature-list h3 {
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.feature-list p {
+  font-size: 13px;
+  line-height: 1.9;
+  color: #9db5aa;
+  margin-top: 12px;
+  max-width: 310px;
+}
+.feature-arrow {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: #55786a;
+  margin-top: 5px;
+}
+.workflow-section {
+  padding: 85px 0 90px;
+  border-top: 1px solid #29433c;
+}
+.workflow-heading p {
+  margin-top: 17px;
+  color: #9db5aa;
+}
+.workflow-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 60px;
+  margin-top: 62px;
+}
+.workflow-grid article {
+  padding-right: 35px;
+}
+.workflow-grid article + article {
+  border-left: 1px solid #29433c;
+  padding-left: 38px;
+  padding-right: 0;
+}
+.workflow-grid svg {
+  color: var(--lime);
+  margin-bottom: 26px;
+}
+.workflow-grid h3 {
+  font-weight: 500;
+  font-size: 20px;
+  margin-bottom: 14px;
+}
+.workflow-grid p {
+  font-size: 13px;
+  line-height: 1.95;
+  color: #9db5aa;
+}
+.landing-cta {
+  padding: 70px 0 80px;
+  border-top: 1px solid #29433c;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.landing-cta h2 {
+  font-size: 40px;
+}
+.landing-cta p {
+  margin-top: 20px;
+  font-size: 13px;
+  color: #9db5aa;
+}
+.landing-cta .button {
+  height: 54px;
+  padding: 0 25px;
+  gap: 40px;
+  font-size: 14px;
+}
+.landing-footer {
+  padding: 30px 0 42px;
+  border-top: 1px solid #29433c;
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+.landing-footer .brand {
+  opacity: 0.8;
+  transform: scale(0.85);
+  transform-origin: left center;
+}
+.landing-footer p {
+  font-size: 12px;
+  color: #9db5aa;
+}
+.landing-footer > span {
+  font-size: 10px;
+  margin-left: auto;
+  color: #6f9082;
+}
+

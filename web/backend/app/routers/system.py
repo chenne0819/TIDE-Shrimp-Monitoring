@@ -18,7 +18,11 @@ def health(db: Database, settings: AppSettings):
         return JSONResponse(status_code=503, content={"status": "unavailable", "database": "disconnected", "worker": "unknown"})
 
 
-@router.get("/api/session", response_model=LocalSession)
+@router.get("/api/session", response_model=LocalSession, response_model_exclude_unset=True)
 def local_session(request: Request, response: Response, settings: AppSettings):
     response.headers["Cache-Control"] = "no-store"
-    return {"csrf_token": request.app.state.csrf_token, "max_upload_bytes": settings.max_upload_bytes}
+    info = {"csrf_token": request.app.state.csrf_token, "max_upload_bytes": settings.max_upload_bytes,
+            "auth_enabled": settings.auth_enabled}
+    if settings.auth_enabled:
+        info["user"] = {"username": request.state.username} if request.state.username else None
+    return info

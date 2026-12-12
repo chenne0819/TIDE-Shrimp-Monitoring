@@ -37,6 +37,8 @@ The upstream Git history is retained. The [original upstream README](tracking/do
 
 ## Getting started
 
+For the container quick start, supply the model files under `tracking/model/`, copy `web/.env.example` to `web/.env` on first setup and set a private PostgreSQL password. From `web/`, run `docker compose --profile app up -d --build` and open `http://localhost:3000`. The default worker uses CPU PyTorch. The web guide covers CUDA 12.6, LAN login, health checks and persistent volumes. [Docker deployment](web/README.md#docker-deployment)
+
 Requirements: Git (and Git LFS for inherited upstream LFS assets), Python 3.14 for tracking in the repository-root `.venv`, Node.js 22 or later, PostgreSQL, and compatible inference weights. The tracking requirements target an NVIDIA GPU with CUDA 12.6 PyTorch wheels; verify GPU execution with `tracking/check-gpu.py`.
 
 1. Clone this repository. Prepare the tracking environment and the required model files using [tracking/README.md](tracking/README.md). The optional Windows helper is `tracking/setup-monitoring.ps1`.
@@ -75,7 +77,7 @@ AI is disabled by default. The `codex` provider uses an existing local Codex log
 
 The ignore rules exclude local `.env` files, authentication caches, keys, databases, uploaded recordings, private demo footage, unpublished model weights, virtual environments and build output. The five published monitoring checkpoints have explicit exceptions in `tracking/.gitignore`. Only configuration templates are included for environment settings. Keep credentials on the server; never place them in `NEXT_PUBLIC_*` variables.
 
-The current application is intended for a trusted local environment. Public multi-user deployment requires application authentication and appropriate deployment controls, including HTTPS, record authorization, upload quotas, storage retention and backups. Preserve upstream authorship and any applicable source/dependency notices when redistributing; this repository does not declare a new blanket license for upstream code or external model assets.
+Local operation defaults to login disabled. Optional accounts support a shared trusted LAN workspace. Exposure beyond a trusted LAN requires login, HTTPS and a reverse proxy, with record authorization, quotas, retention and backups appropriate to the deployment. Preserve upstream authorship and any applicable source/dependency notices when redistributing; this repository does not declare a new blanket license for upstream code or external model assets.
 
 ## Tests and contributions
 
