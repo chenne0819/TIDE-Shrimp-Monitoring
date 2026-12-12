@@ -75,8 +75,7 @@ The [asset manifest](../model/assets-manifest.json) records historical bundle na
 | `shrimp_monitoring/water.py` | Original preprocessing, checkpoint validation and classification |
 | `shrimp_monitoring/biometrics.py` | OBB geometry, scaling, regression and valid-value summaries |
 | `shrimp_monitoring/runtime.py` | First-frame policy, overlays, output fields and metadata |
-| `shrimp_monitoring/cli.py` | Legacy CLI helper; not used by the TOML entry |
-| `project_paths.py` | Portable default asset resolution |
+| `general_track/run_track.py` | Loads TOML settings, resolves asset paths and creates the monitoring session |
 | `general_track/modules/head_tail_pipeline.py` | Monitoring hooks for the retained `run_track` entry |
 
 Original detection records gain `length_px`, `width_px`, `length_mm`, `width_mm`, `weight_g`, `width_source`, `weight_method`, `measurement_status` and enabled water fields. Pixels are reference-scaled, not raw source pixels. Per-ID summaries gain `measurement_samples` and valid-value means; the sample count counts valid length observations, not shrimp.

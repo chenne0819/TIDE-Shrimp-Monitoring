@@ -115,9 +115,9 @@ The helper verifies startup, connectivity and database creation before atomicall
 
 ### Analyzer location
 
-Set **`ANALYZER_ROOT=../tracking`** and **`ANALYZER_PYTHON=../.venv/Scripts/python.exe`** in `web/.env` on Windows (`../.venv/bin/python` on Linux). All relative application settings resolve from `web/`, independent of the process working directory. The old `tracking/.venv` was removed. The current backend's empty-interpreter fallback does not search the repository-root environment, so configure it explicitly. This selects the interpreter but does not migrate the worker CLI.
+Relative paths in `web/.env` resolve from `web/`. With `ANALYZER_ROOT=../tracking` and an empty `ANALYZER_PYTHON`, the worker looks for Python in the repository-root `.venv`, then in `tracking/.venv`, and falls back to its own interpreter. Set `ANALYZER_PYTHON` to select a specific interpreter.
 
-Backend and analyzer environments remain separate. The API does not need to import PyTorch; the worker invokes the analyzer's Python.
+The API runs in the backend environment. The worker launches the selected analyzer interpreter with `-m general_track.run_track --config <job.toml>`.
 
 ## Start three processes
 
@@ -235,7 +235,7 @@ Files must load with `joblib.load`, expose `.predict()`, and have the expected `
 
 For a TOML kept under `tracking/general_track/`, set `biometrics_model_dir = "../model/biometrics-new"`. Water-model replacement uses `water_model = "../model/water/replacement.pth"`. Paths resolve from the TOML directory; model formats must remain compatible. For web jobs, edit these fields in the shared `tracking/general_track/config.toml` template.
 
-Validate a short standalone run and inspect `monitoring.json` fields `reference_size`, `pixels_per_mm` and `weight_mode`. Completed database records are not recalculated automatically. After the worker migration, new web/inbox jobs must explicitly use the intended calibration; keep different capture conditions separate to avoid invalid comparisons.
+Validate a short standalone run and inspect `monitoring.json` fields `reference_size`, `pixels_per_mm` and `weight_mode`. For new web and inbox jobs, `metadata.analysis_settings` in the job detail records the calibration used for that run. Reanalyze earlier videos to apply a new calibration, and compare measurements from matching capture conditions.
 
 ## Capture dates
 

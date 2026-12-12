@@ -29,6 +29,7 @@ Only the replay threshold changes. EMA's time constant and switch confirmation
 remain one second, with the existing three-second retention and gap behavior.
 The single-frame `cnn_threshold` is unchanged. Search covers 0–1 in increments
 of 0.01, then the neighborhoods of the three leading candidates at 0.001.
+Replay also scores the exact baseline when it falls between grid points.
 
 Repeat replay without loading neural models:
 
@@ -48,7 +49,7 @@ Outputs:
 - `threshold_metrics.csv`: all tested thresholds and video-balanced classification
   and switching metrics.
 - `video_metrics.csv`: per-video results, IDs, coverage proxy and recovery timing.
-- `summary.json` and `report.md`: baseline 0.03 versus the candidate.
+- `summary.json` and `report.md` compare the candidate with the `settings.cnn_threshold` recorded in `environment.json`. Replay uses the preview default of 0.5 when the threshold is absent.
 
 Ranking uses video-balanced macro-F1 first, then fewer switches. It is a tuning
 comparison, not an independent evaluation or proof of optimal visual stability.

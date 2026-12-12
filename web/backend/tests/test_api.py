@@ -118,6 +118,21 @@ def test_retry_only_failed_and_clears_results(client):
     assert client.get(f"/api/jobs/{result['id']}").json()["tracks"] == []
 
 
+def test_retry_rejects_retired_mode_and_preserves_job(client):
+    job_id = upload(client).json()["id"]
+    with client.app.state.sessions() as db:
+        job = db.get(Job, job_id)
+        job.mode, job.status = "predict", "stopped"
+        job.details = {"status": "skipped_turbid"}
+        db.commit()
+    route = f"/api/jobs/{job_id}"
+    before = client.get(route).json()
+    response = client.post(f"{route}/retry")
+    assert response.status_code == 409
+    assert response.json()["detail"] == "此分析模式已停用，請重新上傳影片。"
+    assert client.get(route).json() == before
+
+
 def test_video_range_and_artifact_allowlist(client, settings):
     result = upload(client).json()
     job_id = result["id"]

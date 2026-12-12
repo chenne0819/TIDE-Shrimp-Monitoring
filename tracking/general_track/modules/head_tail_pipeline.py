@@ -123,7 +123,7 @@ class HeadTailShrimpAnalyzer:
             if not preview_only:
                 output = RunOutput(output_root, source_name, fps, save_crops)
             debug_enabled = bool(debug)
-            debug_video_size = None
+            debug_export_size = None
             all_records = []
             frame_index = 0
             progress_total = min(frame_count, max_frames) if max_frames and frame_count > 0 else (frame_count or None)
@@ -147,9 +147,9 @@ class HeadTailShrimpAnalyzer:
                         export_frame = annotated
                         if debug:
                             export_frame = visualization.combine_preview(annotated, visualization.make_debug_view(video_items, frame_index))
-                            if debug_video_size is None:
-                                debug_video_size = visualization.debug_video_size(export_frame)
-                            export_frame = visualization.letterbox(export_frame, debug_video_size)
+                            if debug_export_size is None:
+                                debug_export_size = visualization.debug_video_size(export_frame)
+                            export_frame = visualization.letterbox(export_frame, debug_export_size)
                         output.write(export_frame, items, frame_index)
                     if preview:
                         preview_items = preview_smoothing.update(items, time.monotonic())

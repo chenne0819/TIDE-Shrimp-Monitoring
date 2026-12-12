@@ -59,6 +59,24 @@ def test_worker_failure_is_persisted(settings, monkeypatch):
     worker.close()
 
 
+def test_worker_fails_retired_mode_before_processing_video(settings, monkeypatch):
+    worker = QueueWorker(settings)
+    try:
+        job_id = queued(worker, settings)
+        with worker.sessions() as db:
+            db.get(Job, job_id).mode = "predict"
+            db.commit()
+        assert worker.claim() == job_id
+        monkeypatch.setattr(worker, "command", lambda *args, **kwargs: pytest.fail("Unexpected subprocess"))
+        worker.process(job_id)
+        with worker.sessions() as db:
+            job = db.get(Job, job_id)
+            assert job.status == "failed" and job.error == "此分析模式已停用，請重新上傳影片。"
+            assert job.worker_id is None and job.lease_until is None
+    finally:
+        worker.close()
+
+
 @pytest.mark.parametrize("legacy_summary", [False, True])
 def test_import_current_and_historical_export_schemas_and_nulls(tmp_path, legacy_summary):
     (tmp_path / "monitoring.json").write_text(json.dumps({"status": "completed", "water_model": "C:/private/model.pth"}))
@@ -124,23 +142,32 @@ def test_inbox_bad_metadata_does_not_queue(settings, tmp_path):
 
 
 @pytest.mark.parametrize("mode", ["general", "head_tail"])
-@pytest.mark.parametrize("limit,policy", [(None, "report"), (4, "stop")])
-def test_worker_passes_job_toml_and_imports_measurements(settings, monkeypatch, mode, limit, policy):
+@pytest.mark.parametrize("limit,policy,tracker,threshold", [
+    (None, "report", "bytetrack.yaml", None), (4, "stop", "../private/custom.yaml", 0.17),
+])
+def test_worker_passes_job_toml_and_imports_measurements(settings, monkeypatch, mode, limit, policy, tracker, threshold):
     template = settings.analyzer_root / "general_track/config.toml"
     template.parent.mkdir()
-    template.write_text('''obb_model = "../model/obb.pt"
+    template.write_text(f'''obb_model = "../model/obb.pt"
 classifier_model = "../model/cnn.pt"
 water_model = "../model/water.pth"
 biometrics_model_dir = "../model/biometrics"
-tracker = "bytetrack.yaml"
+tracker = "{tracker}"
+conf = 0.42
+iou = 0.25
+imgsz = 768
 max_frames = 1
 preview_only = true
 smooth_video = false
 water_quality = false
 biometrics = false
-pixels_per_mm = 2.5
-measurement_reference_size = [800, 450]
+weight_mode = "length-width"
+pixels_per_mm = 3.2
+measurement_reference_size = [960, 540]
 ''', encoding="utf-8")
+    if threshold is not None:
+        with template.open("a", encoding="utf-8") as file:
+            file.write(f"cnn_threshold = {threshold}\n")
     original = template.read_bytes()
     worker = QueueWorker(settings)
     try:
@@ -165,8 +192,8 @@ measurement_reference_size = [800, 450]
             assert not any(config[name] for name in ("preview", "preview_only", "debug", "save_crops"))
             assert config["water_policy"] == policy and config.get("max_frames") == limit
             assert Path(config["obb_model"]) == settings.analyzer_root / "model/obb.pt"
-            assert config["tracker"] == "bytetrack.yaml"
-            assert config["measurement_reference_size"] == [800, 450]
+            assert config["tracker"] == (tracker if tracker == "bytetrack.yaml" else str((template.parent / tracker).resolve()))
+            assert config["measurement_reference_size"] == [960, 540]
             assert Path(config["video"]).is_file()
             output = Path(config["output_root"])
             assert output.is_relative_to(settings.storage_root / "jobs" / job_id)
@@ -190,6 +217,14 @@ measurement_reference_size = [800, 450]
             assert job.water_label == "clear" and job.shrimp_count == 1
             assert (job.avg_length_mm, job.avg_width_mm, job.avg_weight_g) == (120, 18, 12)
             assert job.tracks[0].label == "Male"
+            assert job.details["analysis_settings"] == {
+                "cnn_threshold": threshold, "conf": 0.42, "iou": 0.25, "imgsz": 768,
+                "tracker": Path(tracker).name, "smooth_video": True, "weight_mode": "length-width",
+                "pixels_per_mm": 3.2, "measurement_reference_size": [960, 540],
+                "obb_model": "obb.pt", "classifier_model": "cnn.pt",
+            }
+            public_metadata = settings.storage_root / job.artifacts["monitoring"]
+            assert json.loads(public_metadata.read_text(encoding="utf-8")) == job.details
         assert len(calls) == 1 and template.read_bytes() == original
     finally:
         worker.close()

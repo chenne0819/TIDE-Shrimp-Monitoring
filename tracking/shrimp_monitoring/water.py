@@ -34,7 +34,7 @@ class WaterClassifier:
 
         self.model_path = Path(model_path).resolve()
         if not self.model_path.is_file():
-            raise FileNotFoundError(f"Water checkpoint not found: {self.model_path}; use --water-model.")
+            raise FileNotFoundError(f"Water checkpoint not found: {self.model_path}; set water_model in the TOML config.")
         try:
             state = torch.load(self.model_path, map_location="cpu", weights_only=True)
             self.model = torch.nn.Linear(784, 2)

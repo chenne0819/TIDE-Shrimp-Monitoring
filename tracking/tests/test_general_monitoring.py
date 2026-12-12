@@ -347,7 +347,7 @@ def test_general_exports_are_readable_by_web_worker(pipeline, tmp_path):
 
 def test_legacy_worker_mode_uses_renamed_entry():
     import ast
-    path = Path(__file__).resolve().parents[2] / "web/backend/app/worker.py"
+    path = Path(__file__).resolve().parents[2] / "web/backend/app/analyzer_config.py"
     tree = ast.parse(path.read_text(encoding="utf-8"))
     modules = next(ast.literal_eval(node.value) for node in tree.body
                    if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "MODULES" for t in node.targets))
@@ -517,6 +517,15 @@ def test_saved_video_and_live_preview_have_independent_clocks(pipeline, tmp_path
     analyzer.run("sample.mp4", output_root=str(tmp_path), smooth_video=True, preview=True)
     assert scores == pytest.approx([.1, .1, .1 + (1 - np.exp(-1 / 25)) * .8,
                                    .1 + (1 - np.exp(-.5)) * .8])
+
+
+def test_debug_export_uses_first_combined_frame_size(pipeline, tmp_path, monkeypatch):
+    visualization = head_tail_pipeline.visualization
+    monkeypatch.setattr(visualization, "screen_work_area", lambda: pytest.fail("Export queried the screen"))
+    panels = iter((np.zeros((135, 525, 3), np.uint8), np.zeros((271, 525, 3), np.uint8)))
+    monkeypatch.setattr(visualization, "combine_preview", lambda main, debug: next(panels))
+    pipeline.create(FakeMonitoring()).run("sample.mp4", output_root=str(tmp_path), debug=True)
+    assert [frame.shape[:2] for frame in pipeline.writers[0].frames] == [(134, 524), (134, 524)]
 
 
 def test_debug_preview_preserves_smoothed_overlay(pipeline, monkeypatch):

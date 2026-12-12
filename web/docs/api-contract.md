@@ -15,7 +15,7 @@ API media URLs are /api/... relative to the API origin, not web origin. Complete
 - POST /jobs multipart: `file`, `pond` (default A-01), `recorded_at` (ISO datetime with timezone or date), `mode` (default general), `water_policy` (default report), optional `max_frames` positive integer. → Job (202). UI should label frame limit as an optional test limit; default is whole video.
 - GET /jobs?start_date=&end_date=&pond=&status=&limit=20&offset=0 → `{items: Job[], total: number}`.
 - GET /jobs/{id} → Job plus `tracks: [{track_id: string, label: Male|Female|Unknown, observations: number, length_mm: number|null, width_mm: number|null, weight_g: number|null}]`, `metadata: object`, `artifacts: [{kind:string,label:string,url:string}]`.
-- POST /jobs/{id}/retry → Job (202); only failed/stopped jobs can be retried.
+- POST /jobs/{id}/retry → Job (202) for failed or stopped jobs in a supported mode. A retired mode returns 409 and requires a new upload.
 - GET /jobs/{id}/video?kind=source|result → browser-compatible MP4, supports Range.
 - GET /jobs/{id}/thumbnail → JPEG.
 - GET /jobs/{id}/artifacts/{kind} → known named exported CSV/JSON only.

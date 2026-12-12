@@ -14,13 +14,16 @@ from uuid import uuid4
 import imageio_ffmpeg
 from sqlalchemy import select, update
 from .config import Settings, app_path
-from .analyzer_config import write_job_config
+from .analyzer_config import MODULES, RETIRED_MODE_MESSAGE, write_job_config
 from .database import Job, Track, Worker, init_database, make_engine, make_session_factory, utcnow
 from .results import read_results
 from .storage import VIDEO_EXTENSIONS, clean_filename, parse_recorded_at, safe_path
 
 LOG = logging.getLogger("tide.worker")
-MODULES = {"general": "general_track.run_track", "head_tail": "general_track.run_track"}
+
+
+class RetiredJobMode(ValueError):
+    pass
 
 
 class LostLease(RuntimeError):
@@ -120,12 +123,15 @@ class QueueWorker:
     def process(self, job_id):
         with self.sessions() as db:
             job = db.get(Job, job_id)
-            source = safe_path(self.settings.storage_root, job.source_path)
             attempt = self.settings.storage_root / "jobs" / job_id / f"attempt-{job.attempts}-{uuid4().hex[:8]}"
             mode, max_frames, water_policy = job.mode, job.max_frames, job.water_policy
-            source_browser_path = job.source_browser_path
-        attempt.mkdir(parents=True)
+            source_path, source_browser_path = job.source_path, job.source_browser_path
         try:
+            module = MODULES.get(mode)
+            if module is None:
+                raise RetiredJobMode(RETIRED_MODE_MESSAGE)
+            source = safe_path(self.settings.storage_root, source_path)
+            attempt.mkdir(parents=True)
             if not self.settings.analyzer_root.is_dir() or not self.settings.analyzer_python.is_file():
                 raise RuntimeError("找不到分析專案或 Python；請設定 ANALYZER_ROOT / ANALYZER_PYTHON。")
             self.heartbeat(job_id, 8, force=True)
@@ -143,11 +149,11 @@ class QueueWorker:
                     db.commit()
             self.heartbeat(job_id, 20, force=True)
             output = attempt / "analysis"
-            config_path = write_job_config(
+            config_path, analysis_settings = write_job_config(
                 self.settings.analyzer_root, source, output, attempt / "analyzer.toml",
                 water_policy=water_policy, max_frames=max_frames,
             )
-            command = [self.settings.analyzer_python, "-m", MODULES[mode], "--config", config_path]
+            command = [self.settings.analyzer_python, "-m", module, "--config", config_path]
             self.command(command, job_id, attempt / "analyzer.log", cwd=self.settings.analyzer_root)
             self.heartbeat(job_id, 85, force=True)
             result = read_results(output)
@@ -159,6 +165,7 @@ class QueueWorker:
             elif result["status"] != "stopped":
                 raise RuntimeError("分析完成但沒有輸出影片")
             result["metadata"].update({"mode": mode, "max_frames": max_frames, "water_policy": water_policy,
+                                       "analysis_settings": analysis_settings,
                                        "progress_note": "進度表示處理階段，並非已分析影格百分比。"})
             public_metadata = attempt / "monitoring.json"
             public_metadata.write_text(json.dumps(result["metadata"], ensure_ascii=False, indent=2), encoding="utf-8")
@@ -191,7 +198,7 @@ class QueueWorker:
         LOG.exception("Job %s failed: %s", job_id, error)
         # Logs remain private on disk. API error is useful without leaking paths / raw model tracebacks.
         reason = "分析執行失敗，請確認影片、模型及分析環境；詳細資訊在此工作的 analyzer.log / ffmpeg.log。"
-        if isinstance(error, TimeoutError):
+        if isinstance(error, (TimeoutError, RetiredJobMode)):
             reason = str(error)
         elif isinstance(error, KeyboardInterrupt):
             reason = "處理程序已停止，請重新排程分析。"

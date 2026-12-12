@@ -1,6 +1,9 @@
+import csv
+import json
+
 import pytest
 
-from evaluate_ema import aggregate, evaluate_trace
+from evaluate_ema import aggregate, evaluate_trace, replay
 
 
 def trace(probabilities, label="male", fps=10):
@@ -76,3 +79,23 @@ def test_video_balancing_does_not_favor_long_video():
                         evaluate_trace(female_frames, female_metadata, 0.5)])
     assert result["balanced_accuracy"] == 0.5
     assert result["macro_f1_video_balanced"] == pytest.approx(1 / 3)
+
+
+@pytest.mark.parametrize("settings,expected", [({"cnn_threshold": 0.45678}, 0.45678),
+                                              ({"cnn_threshold": 0.0}, 0.0), ({}, 0.5), (None, 0.5)])
+def test_replay_uses_recorded_baseline_in_metrics_and_report(tmp_path, monkeypatch, settings, expected):
+    if settings is not None:
+        (tmp_path / "environment.json").write_text(json.dumps({"settings": settings}), encoding="utf-8")
+    traces = [trace([0.45678]), trace([0.45677], label="female")]
+    monkeypatch.setattr("evaluate_ema.load_traces", lambda output: traces)
+    replay(tmp_path)
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["baseline"]["threshold"] == expected
+    assert [row["threshold"] for row in summary["baseline_per_video"]] == [expected, expected]
+    with (tmp_path / "threshold_metrics.csv").open(encoding="utf-8-sig") as file:
+        assert [float(row["threshold"]) for row in csv.DictReader(file)].count(expected) == 1
+    report = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert f"原門檻 {expected} |" in report
+    assert f"| 門檻 | {expected} | {summary['best']['threshold']} |" in report
+    if expected == 0.45678:
+        assert summary["best"]["threshold"] == expected

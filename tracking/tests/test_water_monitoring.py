@@ -1,4 +1,3 @@
-from argparse import ArgumentParser
 import csv
 import json
 from pathlib import Path
@@ -10,7 +9,6 @@ import torch
 from torchvision import transforms
 
 from shrimp_monitoring import MonitoringSession
-from shrimp_monitoring.cli import add_monitoring_arguments, monitoring_from_args
 from shrimp_monitoring.water import WaterClassifier, preprocess_water
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,25 +86,6 @@ def test_disabled_session_does_not_write_or_add_fields(tmp_path):
     assert session.measure(None, None) == {}
     assert session.export(tmp_path / "unused") == {}
     assert not (tmp_path / "unused").exists()
-
-
-def test_cli_default_paths_do_not_depend_on_cwd(tmp_path, monkeypatch):
-    parser = ArgumentParser()
-    add_monitoring_arguments(parser)
-    monkeypatch.chdir(tmp_path)
-    assert not monitoring_from_args(parser.parse_args([])).enabled
-    args = parser.parse_args(["--monitoring"])
-    assert Path(args.water_model) == WATER_MODEL
-    assert Path(args.biometrics_model_dir) == ROOT / "model/biometrics"
-    required = [WATER_MODEL, *[ROOT / "model/biometrics" / filename for filename in ("final_linear_model_length.pkl", "final_linear_model_width.pkl", "polynomial_regression_model_degree3.pkl", "multi_feature_model.pkl")]]
-    if not all(path.is_file() for path in required):
-        with pytest.raises(FileNotFoundError):
-            monitoring_from_args(args)
-        return
-    session = monitoring_from_args(args)
-    assert session.enabled and session.estimator is not None and session.water_classifier is not None
-    assert session.estimator.weight_mode == "length"
-    assert session.water_policy == "stop"
 
 
 def test_empty_video_has_no_fabricated_water_label(tmp_path):

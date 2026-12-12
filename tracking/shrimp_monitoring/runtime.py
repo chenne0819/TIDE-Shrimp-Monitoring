@@ -1,4 +1,4 @@
-"""Small adapter shared by the new project's four inference entry points."""
+"""Water quality and biometric monitoring for the tracking pipeline."""
 
 import csv
 import json

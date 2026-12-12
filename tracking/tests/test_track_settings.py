@@ -2,6 +2,7 @@ import json
 import math
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -70,6 +71,66 @@ def test_config_paths_are_relative_to_file_not_caller(config, tmp_path, monkeypa
     assert settings.get("cnn_threshold") is settings.get("max_frames") is None
     assert settings["smooth_video"] is False
     assert not (tmp_path / "exports").exists()
+
+
+def test_default_models_stay_in_checkout_when_working_directory_changes(tmp_path, monkeypatch):
+    model_dir = Path(__file__).resolve().parents[1] / "model"
+    monkeypatch.chdir(tmp_path)
+    with run_track.DEFAULT_CONFIG.open("rb") as file:
+        settings = tomllib.load(file)
+    for name in ("obb_model", "classifier_model", "water_model", "biometrics_model_dir"):
+        assert (run_track.DEFAULT_CONFIG.parent / settings[name]).resolve().is_relative_to(model_dir)
+
+
+def test_relocated_checkout_loads_its_configured_monitoring_models(config, tmp_path):
+    from shrimp_monitoring.biometrics import MODEL_FILES
+
+    root = Path(__file__).resolve().parents[1]
+    water = root / "model/water/logistic_regression_model.pth"
+    regressors = root / "model/biometrics"
+    if not water.is_file() or not all((regressors / name).is_file() for name, _ in MODEL_FILES.values()):
+        pytest.skip("Water or regression models are missing")
+    checkout = tmp_path / "shared checkout 資料"
+    for package in ("general_track", "shrimp_monitoring"):
+        shutil.copytree(root / package, checkout / package,
+                        ignore=shutil.ignore_patterns("__pycache__", "exports", "outputs", "*.csv", "*.png", "*.mp4"))
+    models = checkout / "model"
+    shutil.copytree(regressors, models / "regressions")
+    shutil.copy2(water, models / "custom-water.pth")
+    for name in ("obb.pt", "cnn.pt"):
+        shutil.copy2(tmp_path / name, models / name)
+    change(config, video=0, obb_model="../model/obb.pt", classifier_model="../model/cnn.pt",
+           water_quality=True, biometrics=True, water_policy="report",
+           water_model="../model/custom-water.pth", biometrics_model_dir="../model/regressions")
+    shutil.copy2(config, checkout / "general_track/config.toml")
+    caller = tmp_path / "caller"
+    caller.mkdir()
+    code = r'''
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import numpy as np
+from general_track import run_track
+from general_track.modules import obb_track, sex_classifier
+
+checkout = Path(sys.argv[1])
+assert run_track.DEFAULT_CONFIG == checkout / "general_track/config.toml"
+settings = run_track.load_settings()
+assert Path(settings["obb_model"]) == checkout / "model/obb.pt"
+assert Path(settings["classifier_model"]) == checkout / "model/cnn.pt"
+obb_track.load_obb_model = sex_classifier.load_sex_classifier = lambda path: None
+session = run_track.create_analyzer(settings).monitoring
+assert session.water_classifier.model_path == checkout / "model/custom-water.pth"
+assert session.estimator.model_dir == checkout / "model/regressions"
+assert session.estimator.weight_mode == "length" and session.water_policy == "report"
+image = np.zeros((450, 800, 3), dtype=np.uint8)
+assert session.check_frame(image, 0, 30)
+record = session.measure([[100, 100], [400, 100], [400, 150], [100, 150]], image.shape)
+assert record["length_mm"] > 0 and record["weight_g"] > 0
+'''
+    result = subprocess.run([sys.executable, "-c", code, str(checkout)], cwd=caller,
+                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("name,value", [

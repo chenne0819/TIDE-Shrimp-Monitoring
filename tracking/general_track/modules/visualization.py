@@ -83,12 +83,8 @@ def fit_preview_to_screen(image: np.ndarray) -> np.ndarray:
     return cv2.resize(image, (resized_width, resized_height), interpolation=interpolation)
 
 
-def debug_video_size(fallback_image: np.ndarray) -> tuple[int, int]:
-    screen = screen_work_area()
-    if screen is None:
-        width, height = fallback_image.shape[1], fallback_image.shape[0]
-    else:
-        width, height = int(screen[0] * 0.90), int(screen[1] * 0.85)
+def debug_video_size(export_frame: np.ndarray) -> tuple[int, int]:
+    height, width = export_frame.shape[:2]
     return max(2, width - width % 2), max(2, height - height % 2)
 
 

@@ -16,7 +16,7 @@ On macOS/Linux use `../.venv/bin/python`. Interactive API docs are at `http://12
 
 The application loads `web/.env` regardless of working directory. `DATABASE_URL` is required, using `postgresql+psycopg://...`; missing configuration fails explicitly. URL-encode reserved characters such as `@` in its password.
 
-Relative settings resolve from **`web/`**: `STORAGE_ROOT=storage`, `ANALYZER_ROOT=../tracking`. Explicitly set `ANALYZER_PYTHON=../.venv/Scripts/python.exe` on Windows (`../.venv/bin/python` on Linux). The old `tracking/.venv` no longer exists; the current empty-value fallback otherwise uses the backend interpreter and does not discover the repository-root tracking environment. Selecting the right interpreter does not fix the worker's legacy CLI arguments.
+Relative settings such as `STORAGE_ROOT=storage` and `ANALYZER_ROOT=../tracking` resolve from **`web/`**. With an empty `ANALYZER_PYTHON`, the worker looks for a `.venv` in the analyzer's parent directory (the repository root in this layout), then under `ANALYZER_ROOT`, and falls back to its own interpreter. To override this search, set `ANALYZER_PYTHON` to the desired executable.
 
 `CORS_ORIGINS` is a comma-separated list of complete frontend origins. `TRUSTED_HOSTS` contains API hostnames without scheme/port, defaulting to `localhost,127.0.0.1`. `MAX_UPLOAD_BYTES` defaults to 2 GiB and is enforced during parsing, with an additional bounded form-data allowance for the total body. Defaults: `ANALYZER_TIMEOUT_SECONDS=86400`, `WORKER_LEASE_SECONDS=180` (minimum 30), `WORKER_POLL_SECONDS=3`. API and worker must share access to storage and the analyzer environment.
 
@@ -61,6 +61,6 @@ Remove `max_frames` for full-video analysis. The source remains in place and the
 
 PostgreSQL `FOR UPDATE SKIP LOCKED` lets workers claim different jobs. The claim transaction commits before starting inference. Leases and worker heartbeats update approximately every five seconds. Progress describes transcoding/inference/import stages, not exact per-frame completion.
 
-After a worker exits and its lease expires, another worker marks the stale job failed; it does **not** rerun inference automatically. `POST /api/jobs/{id}/retry` re-queues failed/stopped jobs. Each attempt has a separate output directory; an old process that lost its lease cannot publish results. Retry retains `water_policy`, so `stop` may stop again. Logs stay under `web/storage/jobs/{id}/attempt-*/`.
+After a worker exits and its lease expires, another worker marks the stale job failed; it does **not** rerun inference automatically. `POST /api/jobs/{id}/retry` re-queues failed or stopped jobs in a supported mode. Retired modes return HTTP 409 and require a new upload. Each attempt has a separate output directory; an old process that lost its lease cannot publish results. Retry retains `water_policy`, so `stop` may stop again. Logs stay under `web/storage/jobs/{id}/attempt-*/`.
 
 This local/internal version has no accounts, record permissions or upload quotas. Before public deployment add authentication, HTTPS, reverse-proxy limits, storage management and backups. Extensions and size are validated first; worker decoding rejects invalid video content with a failed state rather than fabricated success.

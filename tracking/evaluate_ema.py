@@ -208,6 +208,9 @@ def write_csv(path, rows):
 
 def replay(output):
     traces = load_traces(output)
+    environment_path = output / "environment.json"
+    environment = json.loads(environment_path.read_text(encoding="utf-8")) if environment_path.is_file() else {}
+    baseline_threshold = PreviewSmoothing(environment.get("settings", {}).get("cnn_threshold")).threshold
     metrics = {}
     details = {}
 
@@ -224,27 +227,29 @@ def replay(output):
             threshold = integer / 1000
             if threshold not in metrics:
                 run(threshold)
+    if baseline_threshold not in metrics:
+        run(baseline_threshold)
     ranked = sorted(metrics.values(), key=lambda row: (-row["macro_f1_video_balanced"], row["switches"], row["threshold"]))
     best = ranked[0]
-    baseline = metrics[0.03]
+    baseline = metrics[baseline_threshold]
     write_csv(output / "threshold_metrics.csv", sorted(metrics.values(), key=lambda row: row["threshold"]))
     write_csv(output / "video_metrics.csv", [row for key in sorted(details) for row in details[key]])
     summary = {"best": best, "baseline": baseline, "thresholds_tested": len(metrics),
                "ranking": "video-balanced macro-F1 descending, then switches ascending; descriptive tuning only",
-               "best_per_video": details[best["threshold"]], "baseline_per_video": details[0.03]}
+               "best_per_video": details[best["threshold"]], "baseline_per_video": details[baseline_threshold]}
     write_json(output / "summary.json", summary)
     lines = ["# EMA 門檻離線評估報告", "", "此結果為六支指定影片的調參分析，不是獨立測試準確率。",
              "真實標籤依使用者提供：每支 5 隻，公蝦影片全為公、母蝦影片全為母；不同影片不假設為不同個體。",
              "", "## 方法", "", "- 六支影片逐幀執行原有 OBB、追蹤、方向校正及 CNN；無抽幀。",
-             "- 固定 EMA 時間常數與確認時間各 1 秒；只搜尋獨立重播門檻，不修改單幀 0.03 或預覽設定。",
+             f"- EMA 時間常數與確認時間各為 1 秒，重播的基準門檻為 {baseline_threshold}。",
              "- EMA 重播使用首次離屏推論記錄的 monotonic 時間；各門檻共用同一份觀測與時間。",
              "- 無 GUI waitKey；日後電腦速度或顯示負載改變，實際時間平滑結果可能不同。",
              "- 每支影片等權重；macro-F1 由公／母影片平均正確率形成的平衡混淆率計算。",
              "- 只對有 ID 且成功分類的觀測評分；未偵測、無裁切、無 ID 不視為正確。",
              "- 每筆有效觀測以 1/FPS 計算來源影片的個體觀測時間；不代表獨立蝦隻數或 ID 指標準確率。",
              "", "## 結果", "", f"搜尋 {len(metrics)} 個門檻，先 0–1 每 0.01 粗搜，再於前三名附近每 0.001 細搜。",
-             "", "| 項目 | 原門檻 0.03 | 候選門檻 |", "|---|---:|---:|",
-             f"| 門檻 | 0.030 | {best['threshold']:.3f} |",
+             "", f"| 項目 | 原門檻 {baseline_threshold} | 候選門檻 |", "|---|---:|---:|",
+             f"| 門檻 | {baseline_threshold} | {best['threshold']} |",
              f"| 影片平衡 macro-F1 | {baseline['macro_f1_video_balanced']:.4f} | {best['macro_f1_video_balanced']:.4f} |",
              f"| 公蝦平均 recall | {baseline['male_recall']:.2%} | {best['male_recall']:.2%} |",
              f"| 母蝦平均 recall | {baseline['female_recall']:.2%} | {best['female_recall']:.2%} |",

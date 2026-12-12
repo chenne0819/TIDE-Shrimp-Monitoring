@@ -47,7 +47,7 @@ class ResNet50FPNClassifier(nn.Module):
 
 
 class ShrimpSexClassifier:
-    """Load the female/male ResNet18 checkpoint used by the training pipeline."""
+    """Classify shrimp sex using a resnet18, resnet34, resnet50 or resnet50_fpn checkpoint."""
 
     def __init__(self, model_path: str, device: str | None = None) -> None:
         self.path = Path(model_path)

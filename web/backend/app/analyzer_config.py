@@ -1,7 +1,11 @@
 """Create an isolated TOML configuration for each background analysis job."""
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import tomllib
+
+
+MODULES = {"general": "general_track.run_track", "head_tail": "general_track.run_track"}
+RETIRED_MODE_MESSAGE = "此分析模式已停用，請重新上傳影片。"
 
 
 def _toml_value(value):
@@ -34,4 +38,11 @@ def write_job_config(analyzer_root: Path, source: Path, output: Path, destinatio
         settings["max_frames"] = max_frames
     destination.write_text("\n".join(f"{json.dumps(key)} = {_toml_value(value)}"
                                       for key, value in settings.items()) + "\n", encoding="utf-8")
-    return destination
+    analysis_settings = {name: settings[name] for name in (
+        "conf", "iou", "imgsz", "smooth_video", "weight_mode", "pixels_per_mm", "measurement_reference_size",
+    )}
+    analysis_settings["cnn_threshold"] = settings.get("cnn_threshold")
+    for name in ("obb_model", "classifier_model", "tracker"):
+        # Strip both slash styles before publishing an asset name.
+        analysis_settings[name] = PureWindowsPath(settings[name]).name
+    return destination, analysis_settings

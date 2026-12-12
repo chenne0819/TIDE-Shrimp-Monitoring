@@ -15,6 +15,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from .analyzer_config import MODULES, RETIRED_MODE_MESSAGE
 from .config import Settings
 from .database import Job, Track, Worker, init_database, make_engine, make_session_factory, utcnow
 from .storage import ARTIFACT_NAMES, TAIPEI, VIDEO_EXTENSIONS, aware, clean_filename, day_bounds, parse_recorded_at, safe_path, video_response
@@ -191,6 +192,8 @@ def create_app(settings: Settings | None = None):
         job = db.scalar(select(Job).where(Job.id == str(job_id)).with_for_update())
         if job is None:
             raise HTTPException(404, "找不到這筆影片分析")
+        if job.mode not in MODULES:
+            raise HTTPException(409, RETIRED_MODE_MESSAGE)
         if job.status not in {"failed", "stopped"}:
             raise HTTPException(409, "只有失敗或停止的分析可以重新排程")
         job.status, job.progress, job.error = "queued", 0, None

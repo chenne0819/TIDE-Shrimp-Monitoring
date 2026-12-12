@@ -42,7 +42,7 @@ Requirements: Git (and Git LFS for inherited upstream LFS assets), Python 3.14 f
 1. Clone this repository. Prepare the tracking environment and the required model files using [tracking/README.md](tracking/README.md). The optional Windows helper is `tracking/setup-monitoring.ps1`.
 2. Configure the web environment following [web/README.md](web/README.md): create `web/.venv`, install the backend requirements, run `npm ci` in `web/frontend`, and copy `web/.env.example` to `web/.env`.
 3. Choose your own PostgreSQL password and set `DATABASE_URL` and `POSTGRES_PASSWORD` consistently. `web/compose.yaml` can start a database bound to localhost. Do not deploy the example password.
-4. Keep `ANALYZER_ROOT=../tracking` in `web/.env`. Paths resolve from `web/`, independently of the shell working directory. Explicitly set `ANALYZER_PYTHON=../.venv/Scripts/python.exe` on Windows (or `../.venv/bin/python` on Linux) to use the repository-root tracking environment. The old `tracking/.venv` is no longer used.
+4. Keep `ANALYZER_ROOT=../tracking` in `web/.env`. Paths resolve from `web/`, independently of the shell working directory. With `ANALYZER_PYTHON` empty, the worker tries the repository-root `.venv`, then `tracking/.venv`, then its own interpreter. Set `ANALYZER_PYTHON` to override this search.
 5. Start the API, background worker and frontend in separate terminals. On Windows, run the following from `web/`:
 
 ```powershell
