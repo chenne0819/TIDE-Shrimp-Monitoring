@@ -6,7 +6,7 @@ import subprocess
 import imageio_ffmpeg
 
 
-def prepare_media(directory: Path) -> Path:
+def prepare_media(directory: Path, *, seconds: int = 1, fps: int = 4, size: str = "160x120") -> Path:
     module = directory / "general_track"
     module.mkdir()
     (module / "__init__.py").touch()
@@ -15,6 +15,6 @@ def prepare_media(directory: Path) -> Path:
     clip = directory / "sample.mp4"
     subprocess.run([
         imageio_ffmpeg.get_ffmpeg_exe(), "-loglevel", "error", "-f", "lavfi", "-i",
-        "color=blue:size=160x120:rate=4:duration=1", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip),
-    ], check=True, timeout=30)
+        f"color=blue:size={size}:rate={fps}:duration={seconds}", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(clip),
+    ], check=True, timeout=max(30, seconds * 2))
     return clip

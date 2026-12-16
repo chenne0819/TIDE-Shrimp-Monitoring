@@ -11,6 +11,7 @@ from ..config import Settings
 from ..database import Job
 from ..results import read_results
 from ..storage import safe_path
+from ..telemetry import emit
 from .lifecycle import JobLifecycle, RetiredJobMode
 from .media import make_thumbnail
 
@@ -26,8 +27,11 @@ def stage(job: Job, jobs: JobLifecycle, name: str, progress: int):
         yield
         outcome = "done"
     finally:
-        LOG.info("job=%s attempt=%d stage=%s outcome=%s seconds=%.3f",
-                 job.id, job.attempts, name, outcome, monotonic() - started)
+        if jobs.settings.event_log:
+            emit("worker.stage", started, job_id=job.id, attempt=job.attempts, stage=name, outcome=outcome)
+        else:
+            LOG.info("job=%s attempt=%d stage=%s outcome=%s seconds=%.3f",
+                     job.id, job.attempts, name, outcome, monotonic() - started)
 
 
 def run_analysis(job_id: str, settings: Settings, jobs: JobLifecycle, run, transcode):

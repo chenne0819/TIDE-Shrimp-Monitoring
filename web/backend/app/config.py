@@ -38,6 +38,7 @@ class Settings:
     auth_enabled: bool = False
     auth_cookie_secure: bool = False
     auth_session_hours: int = 12
+    event_log: bool = False
 
     def __post_init__(self):
         if not self.database_url.strip():
@@ -62,6 +63,7 @@ class Settings:
         default_python = next((path for path in candidates if path.is_file()), Path(sys.executable))
         return cls(
             database_url=database_url,
+            event_log=env_flag("TIDE_EVENT_LOG"),
             csrf_secret=os.getenv("TIDE_CSRF_SECRET") or None,
             auth_enabled=env_flag("TIDE_AUTH_ENABLED"),
             auth_cookie_secure=env_flag("TIDE_AUTH_COOKIE_SECURE"),

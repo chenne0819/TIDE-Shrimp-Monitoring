@@ -4,6 +4,7 @@ from fastapi import FastAPI, Security
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import __version__
 from .assistant.routes import router as assistant_router
 from .assistant.service import AssistantService
 from .auth_middleware import SessionAuthentication
@@ -13,6 +14,7 @@ from .dependencies import csrf_header
 from .security import LocalRequestProtection, make_csrf_token
 from .routers import auth, jobs, media, overview, system
 from .services.auth import LoginThrottle
+from .telemetry import RequestTiming
 
 
 def create_app(settings: Settings | None = None):
@@ -32,7 +34,7 @@ def create_app(settings: Settings | None = None):
             await assistant.close()
             engine.dispose()
 
-    app = FastAPI(title="蝦況 TIDE API", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="蝦況 TIDE API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.engine = engine
     app.state.sessions = session_factory
@@ -51,6 +53,8 @@ def create_app(settings: Settings | None = None):
                        allow_methods=["GET", "HEAD", "POST"], allow_headers=["X-Tide-CSRF", "Content-Type", "Range"],
                        expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"])
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.trusted_hosts), www_redirect=False)
+    if settings.event_log:
+        app.add_middleware(RequestTiming)
 
     app.include_router(assistant_router, dependencies=[Security(csrf_header)])
     app.include_router(system.router)

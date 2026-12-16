@@ -4,6 +4,7 @@ x-backend-environment: &backend-environment
   STORAGE_ROOT: /srv/tide/web/storage
   MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-2147483648}
   WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-180}
+  TIDE_EVENT_LOG: ${TIDE_EVENT_LOG:-false}
 
 services:
   db:
