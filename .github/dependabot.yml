@@ -1,0 +1,38 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      workflow-actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /web/frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      frontend-compatible:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /web/backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    groups:
+      backend-compatible:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /tracking
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 2
+    groups:
+      pytorch:
+        patterns: [torch, torchvision]
+  - package-ecosystem: docker
+    directories: [/web/backend, /web/frontend]
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2

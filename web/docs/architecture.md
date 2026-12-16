@@ -53,6 +53,7 @@ Routes in [src/app](../frontend/src/app/) compose [features](../frontend/src/fea
 | Tracking and export compatibility | `tracking` | `python -m pytest -q` |
 | Frontend and API types | `web/frontend` | `npm test`, `npm run typecheck`, `npm run lint`, `npm run check:api-types` |
 | Local and login-enabled Chromium | `web/frontend` | `npm run test:e2e` after [browser setup](../README.md) |
-| CPU containers | GitHub Actions | Run the [CI workflow](../../.github/workflows/ci.yml) manually to build the stack, wait for health checks and check the shared volume. |
+| CPU containers | Repository root | `python web/scripts/test_compose.py` runs the [isolated deployment check](operations.md#verify-an-isolated-cpu-deployment). |
+| Queue and media timings | `web/backend` | [Inspect live queue health](operations.md#inspect-the-queue) or [run the synthetic benchmark](operations.md#compare-pipeline-performance). |
 
 The integration and browser suites use [a synthetic clip](../backend/tests/media_fixture.py) and [a deterministic analyzer](../backend/tests/analysis_stub.py). Model inference and accuracy require separate verification with compatible weights. See the [real-video smoke test](../scripts/smoke-test.py).

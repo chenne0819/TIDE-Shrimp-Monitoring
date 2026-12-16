@@ -1,5 +1,7 @@
 # TIDE Shrimp Monitoring
 
+[![CI](https://github.com/chenne0819/TIDE-Shrimp-Monitoring/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/chenne0819/TIDE-Shrimp-Monitoring/actions/workflows/ci.yml) · [Contributing](CONTRIBUTING.md) · [Changes](CHANGELOG.md) · [Operations](web/docs/operations.md) · [Security](SECURITY.md) · [Source permissions](RIGHTS.md)
+
 An integrated shrimp video analysis and monitoring system: detection, tracking and sex classification, water appearance classification, size and weight estimates, and a web workspace for reviewing measurements and asking questions about the data.
 
 [![Animated TIDE homepage showing the underwater camera moving and a shrimp swimming across the scene](web/docs/screenshots/landing.gif)](web/README.md#interface-tour)
@@ -37,6 +39,20 @@ Water classification and biometric conversion were adapted from [chenne0819/Shri
 The upstream Git history is retained. The [original upstream README](tracking/docs/README-original.md) is preserved for attribution and historical context.
 
 ## Getting started
+
+### Try the interface with synthetic data
+
+With Node.js 22 installed, run the following from the repository root.
+
+```sh
+cd web/frontend
+npm ci
+npm run dev
+```
+
+Open the [demo dashboard](http://127.0.0.1:3000/dashboard?demo=1) or [demo recordings](http://127.0.0.1:3000/recordings?demo=1). These views work without weights, a database or an AI account. Use the [isolated CPU smoke test](web/docs/operations.md#verify-an-isolated-cpu-deployment) to verify the full service stack. Real uploads and assistant requests use the backend.
+
+### Run the complete application
 
 For the container quick start, supply the model files under `tracking/model/`, copy `web/.env.example` to `web/.env` on first setup and set a private PostgreSQL password. From `web/`, run `docker compose --profile app up -d --build` and open `http://localhost:3000`. The default worker uses CPU PyTorch. The web guide covers CUDA 12.6, LAN login, health checks and persistent volumes. [Docker deployment](web/README.md#docker-deployment)
 
@@ -81,6 +97,8 @@ The ignore rules exclude local `.env` files, authentication caches, keys, databa
 Local operation defaults to login disabled. Optional accounts support a shared trusted LAN workspace. Exposure beyond a trusted LAN requires login, HTTPS and a reverse proxy, with record authorization, quotas, retention and backups appropriate to the deployment. Preserve upstream authorship and any applicable source/dependency notices when redistributing; this repository does not declare a new blanket license for upstream code or external model assets.
 
 ## Tests and contributions
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for checks by component, [RELEASING.md](RELEASING.md) for draft releases and [RIGHTS.md](RIGHTS.md) for outstanding permission questions. The project has no blanket license grant. Report sensitive issues [privately](SECURITY.md).
 
 Test commands are documented in the [tracking setup](tracking/README.md#tests-and-upstream-credits) and [web setup](web/README.md#animation-and-checks). The monitoring tests use the bundled regression and water models. Software tests do not establish model accuracy.
 

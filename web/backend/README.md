@@ -1,5 +1,7 @@
 # FastAPI and the video worker
 
+See the [operations guide](../docs/operations.md) for the read-only queue probe, opt-in timing events, CPU stack checks and pipeline benchmarks.
+
 Run these commands from **`web/backend/`**, using `web/.venv`. Tracking uses Python 3.14 in the repository-root `.venv`. The worker derives a per-job TOML from `tracking/general_track/config.toml`, enables water and biometric monitoring, and invokes the analyzer with `--config`. Compatible OBB/CNN weights must be supplied separately.
 
 Install `requirements-lock.txt` for the API and worker. Use `requirements-dev-lock.txt` for tests and smoke scripts. Install `requirements-ai-codex-lock.txt` when using the Codex provider. The development and Codex files each include the runtime and can be installed together. The runtime lock includes HTTPX because the OpenAI SDK also depends on it.

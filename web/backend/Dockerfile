@@ -3,15 +3,18 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /srv/tide/web/backend
 COPY web/backend/requirements-lock.txt ./
 RUN --mount=type=cache,target=/root/.cache/pip python -m pip install -r requirements-lock.txt
-COPY web/backend/alembic.ini ./
-COPY web/backend/migrations/ migrations/
-COPY web/backend/app/ app/
-COPY web/agent/skills/ /srv/tide/web/agent/skills/
 RUN useradd --uid 10001 --create-home tide \
     && install -d -o tide -g tide /srv/tide/web/storage
 USER tide
 EXPOSE 8000
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+# Keep application edits out of the worker's Python and OpenCV installation layers.
+FROM scratch AS application
+COPY web/backend/alembic.ini /backend/
+COPY web/backend/migrations/ /backend/migrations/
+COPY web/backend/app/ /backend/app/
+COPY web/agent/skills/ /agent/skills/
 
 FROM python:3.14.1-slim-bookworm AS tracking-python
 
@@ -43,8 +46,10 @@ RUN --mount=type=bind,from=analyzer-wheels,source=/wheels,target=/wheels \
 COPY tracking/general_track/ /srv/tide/tracking/general_track/
 COPY tracking/shrimp_monitoring/ /srv/tide/tracking/shrimp_monitoring/
 COPY web/backend/scripts/worker_health.py scripts/
+COPY --from=application / /srv/tide/web/
 ENV ANALYZER_ROOT=/srv/tide/tracking ANALYZER_PYTHON=/opt/analyzer/bin/python MPLBACKEND=Agg
 USER tide
 CMD ["python", "-m", "app.worker"]
 
 FROM api-base AS api
+COPY --from=application / /srv/tide/web/
