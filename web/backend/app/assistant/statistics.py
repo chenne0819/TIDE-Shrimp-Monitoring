@@ -10,10 +10,10 @@ import warnings
 import numpy as np
 from scipy import stats
 
+from ..measurements import DIMENSIONS, measurement
 from .statistics_schemas import StatisticsRequest
 
 MAX_GROUPS = 10
-DIMENSIONS = ("length_mm", "width_mm", "weight_g")
 LABELS = {"length_mm": ("估計長度", "mm"), "width_mm": ("估計寬度", "mm"), "weight_g": ("估計重量", "g")}
 METHODS = [
     {"method": "descriptive", "label": "描述統計", "description": "有效數、最小／最大值、平均、中位數、樣本標準差與四分位數。"},
@@ -37,17 +37,9 @@ def _finite(value):
     return number if math.isfinite(number) else None
 
 
-def _valid(value):
-    try:
-        number = _finite(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return number if number is not None and number > 0 else None
-
-
 def summarize(values):
     """Full precision; linear quartiles and sample SD (ddof=1), never zero-fill."""
-    data = np.asarray([number for value in values if (number := _valid(value)) is not None], dtype=float)
+    data = np.asarray([number for value in values if (number := measurement(value)) is not None], dtype=float)
     empty = {"count": len(data), **{key: None for key in ("min", "max", "mean", "median", "std_dev", "q1", "q3")}}
     if not len(data):
         return empty
@@ -83,8 +75,8 @@ def _observations(jobs, request):
     for job in jobs:
         current = []
         for track in job["tracks"]:
-            x = _valid(track.get(request.metric))
-            y = _valid(track.get(request.secondary_metric)) if pairs else None
+            x = measurement(track.get(request.metric))
+            y = measurement(track.get(request.secondary_metric)) if pairs else None
             if x is not None and (not pairs or y is not None):
                 current.append((x, y) if pairs else x)
         if request.unit == "track":

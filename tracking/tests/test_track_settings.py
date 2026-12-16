@@ -242,12 +242,11 @@ def test_config_and_help_do_not_load_torch(config):
 
 
 @pytest.mark.parametrize("limit", [None, 4])
-def test_web_job_config_matches_real_tracking_contract(config, tmp_path, limit):
-    import importlib.util
+def test_web_job_config_matches_real_tracking_contract(config, tmp_path, limit, monkeypatch):
     root = Path(__file__).resolve().parents[2]
-    spec = importlib.util.spec_from_file_location("analyzer_config", root / "web/backend/app/analyzer_config.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    monkeypatch.syspath_prepend(str(root / "web/backend"))
+    from app import analyzer_config as module
+
     template = tmp_path / "general_track/config.toml"
     template.parent.mkdir()
     template.write_text(config.read_text(encoding="utf-8"), encoding="utf-8")

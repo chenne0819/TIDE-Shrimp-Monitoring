@@ -2,6 +2,7 @@ x-backend-environment: &backend-environment
   DATABASE_URL: postgresql+psycopg://tide@db:5432/tide
   PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
   STORAGE_ROOT: /srv/tide/web/storage
+  MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-2147483648}
   WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-180}
 
 services:
@@ -31,7 +32,6 @@ services:
       <<: *backend-environment
       TRUSTED_HOSTS: ${TRUSTED_HOSTS:-localhost,127.0.0.1}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
-      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-2147483648}
       TIDE_CSRF_SECRET: ${TIDE_CSRF_SECRET:-}
       TIDE_AUTH_ENABLED: ${TIDE_AUTH_ENABLED:-false}
       TIDE_AUTH_COOKIE_SECURE: ${TIDE_AUTH_COOKIE_SECURE:-false}

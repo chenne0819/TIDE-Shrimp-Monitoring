@@ -65,7 +65,7 @@ class FakeMonitoring:
     def annotate_water(self, annotated):
         pass
 
-    def export(self, run_dir):
+    def export(self, run_dir, *, summary_rows):
         self.exports.append(Path(run_dir))
         if not self.enabled:
             return {}
@@ -328,12 +328,10 @@ def test_run_track_dispatches_to_head_tail_pipeline(monkeypatch):
     assert calls["smooth_video"] is True
 
 
-def test_general_exports_are_readable_by_web_worker(pipeline, tmp_path):
-    import importlib.util
-    results_path = Path(__file__).resolve().parents[2] / "web/backend/app/results.py"
-    spec = importlib.util.spec_from_file_location("worker_results", results_path)
-    results = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(results)
+def test_general_exports_are_readable_by_web_worker(pipeline, tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "web/backend"))
+    from app import results
+
     session = MonitoringSession(estimator=SimpleNamespace(measure=lambda polygon, shape: MEASUREMENTS.copy()))
     paths = pipeline.create(session).run("sample.mp4", output_root=str(tmp_path))
     Path(paths["video"]).touch()
@@ -341,17 +339,33 @@ def test_general_exports_are_readable_by_web_worker(pipeline, tmp_path):
     assert parsed["status"] == "completed"
     assert parsed["tracks"] == [{"track_id": "1", "label": "Female", "observations": 2,
                                   "length_mm": 102.0, "width_mm": 12.0, "weight_g": 8.5}]
+    assert parsed["metadata"]["summary_rows"] == parsed["metadata"]["schema_version"] == 1
     assert parsed["avg_length_mm"] == 102.0
     assert parsed["video"].name == "result.mp4"
 
 
-def test_legacy_worker_mode_uses_renamed_entry():
-    import ast
-    path = Path(__file__).resolve().parents[2] / "web/backend/app/analyzer_config.py"
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    modules = next(ast.literal_eval(node.value) for node in tree.body
-                   if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "MODULES" for t in node.targets))
-    assert modules["general"] == modules["head_tail"] == "general_track.run_track"
+@pytest.mark.parametrize("turbid", [False, True])
+def test_empty_summary_retains_header_and_explicit_zero(pipeline, tmp_path, monkeypatch, turbid):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "web/backend"))
+    from app.results import read_results
+
+    session = MonitoringSession(water_classifier=SimpleNamespace(
+        predict=lambda frame: {"water_label": "turbid" if turbid else "clear", "water_confidence": 0.9}))
+    analyzer = pipeline.create(session)
+    monkeypatch.setattr(analyzer, "_process_frame", lambda *_: ([], []))
+    paths = analyzer.run("sample.mp4", output_root=str(tmp_path))
+    assert Path(paths["per_shrimp"]).read_text(encoding="utf-8-sig").startswith("track_id,final_label,observations")
+    result = read_results(Path(paths["output_dir"]))
+    assert result["metadata"]["summary_rows"] == 0
+    assert result["status"] == ("stopped" if turbid else "completed")
+    assert result["tracks"] == []
+
+
+def test_legacy_worker_mode_uses_renamed_entry(monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "web/backend"))
+    from app.analyzer_config import MODULES
+
+    assert MODULES["general"] == MODULES["head_tail"] == "general_track.run_track"
 
 
 @pytest.mark.parametrize("source", ["head", "tail"])

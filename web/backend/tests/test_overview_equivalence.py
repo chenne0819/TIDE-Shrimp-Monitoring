@@ -1,4 +1,4 @@
-"""Compare the public response against the pre-aggregation implementation."""
+"""Compare the public response against a per-ID reference using positive measurements."""
 from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -14,7 +14,7 @@ from app.services.jobs import filters, serialize_job
 
 
 def average(values):
-    present = [value for value in values if value is not None]
+    present = [value for value in values if value is not None and value > 0]
     return round(mean(present), 3) if present else None
 
 
@@ -40,7 +40,7 @@ def reference_overview(db, start_date, end_date, pond):
         result = [{"label": label, "count": 0} for label in labels]
         for track in tracks:
             value = getattr(track, field)
-            if value is not None:
+            if value is not None and value > 0:
                 index = next((i for i, edge in enumerate(boundaries) if value < edge), len(boundaries))
                 result[index]["count"] += 1
         return result

@@ -8,6 +8,8 @@ The monorepo keeps the integrated analyzer in `tracking/` and this application i
 
 API media URLs are /api/... relative to the API origin, not web origin. Completed summaries count unique tracked individuals per recording, not a deduplicated pond population across videos. Measurements are estimates under original camera calibration, and width is OBB proxy.
 
+Length, width and weight each use finite, strictly positive samples. Missing or invalid measurements appear as `null` and do not enter averages or histograms. A track can still contribute to the ID count and to other dimensions. Zero remains valid for a confidence score. See the [analyzer export rules](architecture.md#export-rules).
+
 ## Endpoints
 
 - GET /session → `{csrf_token: string, max_upload_bytes: number, auth_enabled: boolean, user?: {username: string} | null}`, `Cache-Control: no-store`. Fetch a fresh token before POST and send it as `X-Tide-CSRF`. The frontend does this automatically. By default the token rotates on API restart. Processes sharing a server-side `TIDE_CSRF_SECRET` derive the same token until the secret rotates. Local CLI clients may obtain a token without an Origin. Any supplied untrusted Origin is rejected, as are untrusted Host values. With login enabled, the response includes the current user when a valid cookie is supplied.
@@ -60,7 +62,9 @@ Conversation: `{id,title,demo,created_at,updated_at}`. Message: `{id,role,conten
 
 On initial entry clients load the catalog/history list without selecting a conversation. A new question first shows progress in chat. Only a confirmed `response_kind=analysis` replaces the center with processing; text answers and clarification retain the existing board. The right conversation panel fills the viewport height, with messages independently scrollable. Progress describes actual stages and elapsed time, not estimated percentages.
 
-Board contains the validated periods/ponds/aggregation, KPIs, up to eight charts, period sample counts, limitations, and bounded source-video references. Chart templates and exact shared frontend types are defined in `frontend/src/lib/assistant-types.ts`; model-plan schema is in `backend/app/assistant/schemas.py`. The model cannot supply executable chart code or arbitrary SQL. All measurements are computed by the application from completed jobs. `observed_ponds: {count,labels,labels_truncated}` reports actual completed-video coverage for the query union and within each `period_summaries` entry; counts are complete, labels are capped at 30. `query.ponds` is selected scope, not observed coverage.
+Board contains the validated periods, ponds, aggregation, KPIs, up to eight charts, period sample counts, limitations and bounded source-video references. [Response models](../backend/app/assistant/responses.py) define all six assistant success responses. The [frontend aliases](../frontend/src/features/assistant/types.ts) use generated OpenAPI types. The [planning schema](../backend/app/assistant/schemas.py) constrains model requests. The application calculates measurements from completed jobs. A model cannot supply executable chart code or arbitrary SQL.
+
+`query.ponds` records the selected scope. `observed_ponds: {count,labels,labels_truncated}` reports actual completed-video coverage for the query union and each `period_summaries` entry. Counts are complete and labels are capped at 30.
 
 Plans also contain `presentation: answer|board` and up to six `statistics` requests. A statistics-only board may have zero charts. `board.statistics` contains method/status, metric(s), sample unit, group summaries, labeled values, warnings and a nullable reason; `board.descriptive_summary` retains full per-period summaries for follow-ups. Supported methods are descriptive, Pearson, Spearman, Welch t and Welch ANOVA, exposed in capabilities as `statistical_methods`. See [statistical methods](statistical-methods.md) for request fields and sample rules.
 

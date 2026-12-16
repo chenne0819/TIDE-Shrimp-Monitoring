@@ -14,6 +14,17 @@ Install `requirements-lock.txt` for the API and worker. Use `requirements-dev-lo
 
 On macOS/Linux use `../.venv/bin/python`. Interactive API docs are at `http://127.0.0.1:8000/docs`. API and worker startup both upgrade the configured database to the Alembic head.
 
+## PostgreSQL integration tests
+
+The regular suite uses temporary SQLite databases. To exercise migrations, concurrent claims, stale ownership, retries and real FFmpeg, set `TIDE_TEST_POSTGRES_URL` to a dedicated PostgreSQL test database. The account needs permission to create schemas. For example, with a local test database named `tide_test` and credentials configured for libpq, run the following commands from `web/backend`.
+
+```powershell
+$env:TIDE_TEST_POSTGRES_URL = "postgresql+psycopg://tide_test@127.0.0.1:5432/tide_test"
+..\.venv\Scripts\python.exe -m pytest -q tests/integration
+```
+
+Each test creates a random schema and drops it at teardown. The integration suite skips when the variable is absent and never falls back to `DATABASE_URL`. Run `python -m pytest -q` with the variable set to run both suites. The analyzer fixture writes deterministic exports from a one-second synthetic clip. It does not load model weights. See the [code and test guide](../docs/architecture.md).
+
 ## Schema migrations
 
 Run these commands from `web/backend/` with the backend environment active. Alembic uses the same `DATABASE_URL` setting as the application.
@@ -84,7 +95,7 @@ Default inbox: `web/storage/inbox`. An explicit relative `--inbox storage/inbox`
 {"pond":"A-01","recorded_at":"2026-09-20","mode":"general","water_policy":"report","max_frames":8}
 ```
 
-Remove `max_frames` for full-video analysis. The source remains in place and the marker becomes `example.mp4.ingested`. A unique ingestion key uses source path, size and modification time to prevent re-queuing after restart. Files without `.ready` are not accepted; do not modify the video after adding the marker. Errors produce `.error.txt`; after correction a subsequent scan retries intake.
+Omit `max_frames` for full-video analysis or supply a JSON integer between 1 and 2,147,483,647. The API and inbox share `MAX_UPLOAD_BYTES` and validate the same job fields. Legacy numeric pond IDs are converted to strings. The source remains in place and the marker becomes `example.mp4.ingested`. A unique ingestion key uses source path, size and modification time to prevent re-queuing after restart. Finish writing the file before adding `.ready`. Errors produce `.error.txt`. After correction, a successful scan clears that error file.
 
 ## State and recovery
 

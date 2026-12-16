@@ -14,8 +14,8 @@ function setup(fetch) {
   const timers = new Map();
   const shared = loadSource("src/lib/api.ts", {}, { fetch });
   const { assistantApi } = loadSource(
-    "src/lib/assistant-api.ts",
-    { "./api": shared },
+    "src/features/assistant/api.ts",
+    { "@/lib/api": shared },
     {
       setTimeout: (callback, delay) => {
         const id = ++nextId;
@@ -205,7 +205,7 @@ test("session can retry a timed out send with the original request id", async ()
     }
     return response({ ...conversation, messages: [answer] });
   });
-  const { createAssistantSession } = loadSource("src/lib/assistant-session.ts");
+  const { createAssistantSession } = loadSource("src/features/assistant/session.ts");
   let state;
   const session = createAssistantSession({
     demo: false,

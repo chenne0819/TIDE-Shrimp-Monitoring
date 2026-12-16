@@ -82,6 +82,8 @@ Original detection records gain `length_px`, `width_px`, `length_mm`, `width_mm`
 
 Enabled monitoring writes `monitoring.json` with status, model locations, reference size, scale, weight mode and width provenance. Water-enabled runs also write `water_quality.csv` with label, confidence, policy and action. A stopped source does not report an unwritten result video. Preview-only writes none of these files.
 
+The tracking writer records the summary schema version and number of data rows in the monitoring file. The [web export contract](../../web/docs/architecture.md#export-rules) describes how the worker distinguishes an empty summary from a damaged export.
+
 ## Tests and limits
 
 Tests cover regression feature order, rounding, rotation/resolution, water preprocessing, tracker/ID preservation, stop/report policies, first-frame handling, exports and cleanup. These checks do not establish physical accuracy or full-video endurance.

@@ -1,23 +1,15 @@
 """One bounded multipart upload with limits enforced while receiving file parts."""
 from dataclasses import dataclass
-from typing import Literal
 
 from fastapi import HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ValidationError
 from python_multipart.exceptions import MultipartParseError
 from python_multipart.multipart import parse_options_header
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.requests import ClientDisconnect
 
-
-class UploadFields(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    pond: str = "A-01"
-    recorded_at: str | None = None
-    mode: Literal["general", "head_tail"] = "general"
-    water_policy: Literal["stop", "report"] = "report"
-    max_frames: int | None = Field(default=None, gt=0, le=2_147_483_647)
+from .jobs.intake import POND_ERROR, JobFields as UploadFields
 
 
 FIELD_NAMES = frozenset(UploadFields.model_fields)
@@ -132,7 +124,10 @@ async def receive_upload(request: Request):
         try:
             fields = UploadFields.model_validate({key: value for key, value in form.multi_items() if key != "file"})
         except ValidationError as exc:
-            raise HTTPException(422, exc.errors(include_context=False, include_url=False)) from exc
+            errors = exc.errors(include_context=False, include_url=False)
+            if len(errors) == 1 and errors[0]["loc"] == ("pond",):
+                raise HTTPException(422, POND_ERROR) from exc
+            raise HTTPException(422, errors) from exc
         yield UploadPayload(file=file, fields=fields)
     finally:
         parser.close_files()

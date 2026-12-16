@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadSource, deferred, flush } = require("./helpers.cjs");
 
-const { createAssistantSession } = loadSource("src/lib/assistant-session.ts");
+const { createAssistantSession } = loadSource("src/features/assistant/session.ts");
 const conversation = (id = "one") => ({
   id,
   title: id,

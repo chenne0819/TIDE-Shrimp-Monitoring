@@ -41,8 +41,7 @@ export function JobTable({
                       <Image
                         src={mediaUrl(job.thumbnail_url)!}
                         alt=""
-                        width={59}
-                        height={40}
+                        fill
                         unoptimized
                       />
                     ) : (

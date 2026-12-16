@@ -1,6 +1,6 @@
 name: CI
 
-"on": [push, pull_request]
+"on": [push, pull_request, workflow_dispatch]
 
 permissions:
   contents: read
@@ -18,7 +18,35 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install -r requirements-dev.txt -c requirements-dev-lock.txt
       - run: ruff check app migrations scripts tests ../scripts
-      - run: python -m pytest -q
+      - run: python -m pytest -q --ignore=tests/integration
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: tide_test
+          POSTGRES_USER: tide_test
+          POSTGRES_PASSWORD: ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tide_test -d tide_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: web/backend
+    env:
+      TIDE_TEST_POSTGRES_URL: postgresql+psycopg://tide_test:ci-only@127.0.0.1:5432/tide_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements-dev-lock.txt
+      - run: python -m pytest -q tests/integration
 
   frontend:
     runs-on: ubuntu-latest
@@ -39,6 +67,10 @@ jobs:
       - run: npx eslint .
       - run: python -m pip install -r ../backend/requirements-lock.txt
       - run: npm run check:api-types
+      - run: npm run build
+        env:
+          TIDE_STANDALONE_BUILD: "true"
+          NEXT_TELEMETRY_DISABLED: "1"
 
   e2e:
     # Playwright 1.58 has no Chromium build for ubuntu-latest (26.04) yet.
@@ -73,6 +105,29 @@ jobs:
           docker compose config --quiet
           docker compose --profile app config --quiet
           docker compose -f compose.yaml -f compose.gpu.yaml --profile app config --quiet
+      - name: Build and smoke-test the CPU stack on a manual CI run
+        if: github.event_name == 'workflow_dispatch'
+        timeout-minutes: 35
+        run: |
+          docker compose --profile app up -d --build --wait --wait-timeout 180
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+
+          with urlopen("http://127.0.0.1:8000/api/health", timeout=10) as response:
+              health = json.load(response)
+          assert health["database"] == "connected" and health["worker"] == "online", health
+          with urlopen("http://127.0.0.1:3000/", timeout=10) as response:
+              assert response.status == 200
+          PY
+          docker compose --profile app exec -T api python -c 'from app.config import Settings; (Settings.from_env().storage_root / "volume-probe").write_text("api")'
+          docker compose --profile app exec -T worker python -c 'from app.config import Settings; assert (Settings.from_env().storage_root / "volume-probe").read_text() == "api"'
+      - name: Show container logs on a failed smoke test
+        if: failure() && github.event_name == 'workflow_dispatch'
+        run: docker compose --profile app logs --tail 100
+      - name: Stop the disposable CI stack
+        if: always() && github.event_name == 'workflow_dispatch'
+        run: docker compose --profile app down
 
   tracking:
     runs-on: ubuntu-latest

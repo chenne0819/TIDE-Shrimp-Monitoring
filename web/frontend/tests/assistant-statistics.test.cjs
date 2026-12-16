@@ -4,7 +4,7 @@ const { renderToStaticMarkup } = require("react-dom/server");
 const React = require("react");
 const { loadSource } = require("./helpers.cjs");
 const { StatisticalCard, formatStatistic } = loadSource(
-  "src/components/assistant-statistics.tsx",
+  "src/features/assistant/components/statistics.tsx",
 );
 const base = {
   id: "s",

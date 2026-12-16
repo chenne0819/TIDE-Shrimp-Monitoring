@@ -5,7 +5,7 @@ The first requested period is the KPI primary period; the second is its comparis
 """
 from bisect import bisect_right
 from collections import defaultdict
-from datetime import datetime, time, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 import math
 from statistics import mean
 from uuid import uuid4
@@ -13,7 +13,8 @@ from uuid import uuid4
 from sqlalchemy import func, or_, select
 
 from ..database import Job, Track
-from ..storage import TAIPEI, aware
+from ..dates import TAIPEI, aware, day_bounds
+from ..measurements import DIMENSIONS, measurement
 from .demo_data import DEMO_TODAY, make_demo_jobs
 from .schemas import AnalysisPlan
 from .statistics import METHODS as STATISTICAL_METHODS, calculate_statistics, descriptive_summary
@@ -24,7 +25,6 @@ MAX_SCATTER_POINTS = 500
 MAX_SOURCES = 30
 MAX_OBSERVED_POND_LABELS = 30
 MAX_HEATMAP_CELLS = 10_000
-DIMENSIONS = ("length_mm", "width_mm", "weight_g")
 METRICS = {
     "length_mm": ("平均估計長度", "mm"),
     "width_mm": ("平均估計寬度", "mm"),
@@ -52,14 +52,6 @@ def _day(value):
     return aware(value).astimezone(TAIPEI).date()
 
 
-def _positive(value):
-    try:
-        result = float(value)
-    except (TypeError, ValueError, OverflowError):
-        return None
-    return result if math.isfinite(result) and result > 0 else None
-
-
 def _number(value):
     return round(value, 4) if value is not None and math.isfinite(value) else None
 
@@ -78,10 +70,7 @@ def _water(value):
 
 
 def _utc_bounds(period):
-    return (
-        datetime.combine(period.start_date, time.min, TAIPEI).astimezone(timezone.utc),
-        datetime.combine(period.end_date + timedelta(days=1), time.min, TAIPEI).astimezone(timezone.utc),
-    )
+    return day_bounds(period.start_date, period.end_date)
 
 
 def get_catalog(db, demo=False):
@@ -142,7 +131,7 @@ def _load_jobs(db, plan, demo):
         for track in job["tracks"]:
             track["sex"] = _sex(track["label"])
             for field in DIMENSIONS:
-                track[field] = _positive(track[field])
+                track[field] = measurement(track[field])
     return jobs
 
 
@@ -253,10 +242,139 @@ def _quantile(values, fraction):
     return _number(values[low] + (values[high] - values[low]) * (position - low))
 
 
+def _stacked_bar(chart, request, plan, buckets, categories):
+    _, unit = METRICS[request.metric]
+    composition = SEX_LABELS if request.metric == "shrimp_count" else WATER_LABELS
+    chart["x_key"] = "label"
+    chart["series"] = [{"key": key, "label": title, "unit": unit} for key, title in composition.items()]
+    for period, items in zip(plan.periods, buckets):
+        for key in categories:
+            bucket = items.get(key)
+            if bucket is None:
+                continue
+            values = bucket["tracks"] if request.metric == "shrimp_count" else bucket["jobs"].values()
+            field = "sex" if request.metric == "shrimp_count" else "water"
+            counts = {category: 0 for category in composition}
+            for value in values:
+                counts[value[field]] += 1
+            display = _display(key, request.group_by, plan.periods)
+            chart["data"].append({"label": display if request.group_by == "period" else f"{period.label} · {display}", **counts})
+    chart["note"] += " 每一根柱為一個期間內的組成，各期間不相加。"
+
+
+def _donut(chart, request, plan, jobs, by_period):
+    label, unit = METRICS[request.metric]
+    chart["x_key"] = "label"
+    chart["series"] = [{"key": "value", "label": label, "unit": unit}]
+    union_buckets = _buckets(jobs, request.group_by, plan.periods[0]) if request.group_by != "period" else None
+    if union_buckets is not None:
+        chart["data"] = [{"label": _display(key, request.group_by, plan.periods), "value": _value(bucket, request.metric)}
+                         for key, bucket in sorted(union_buckets.items())]
+    else:
+        chart["data"] = [{"label": period.label, "value": _metric_value(items, request.metric)}
+                         for period, items in zip(plan.periods, by_period) if items]
+    chart["note"] += " 環圖使用所選期間的資料聯集，來源影片已去重，不把重疊期間重複加總。"
+
+
+def _histogram(chart, request, plan, jobs, buckets, categories):
+    label, unit = METRICS[request.metric]
+    union_values = [t[request.metric] for t in _tracks(jobs) if t[request.metric] is not None]
+    low, high = min(union_values), max(union_values)
+    bin_count = min(10, max(1, math.ceil(math.sqrt(len(union_values))))) if low != high else 1
+    edges = [low + (high - low) * (i / bin_count) for i in range(bin_count + 1)]
+    edges[-1] = high
+    chart["x_key"] = "label"
+    chart["series"] = [{"key": f"p{i}", "label": p.label, "unit": "隻"} for i, p in enumerate(plan.periods)]
+    histogram_groups = [None] if request.group_by == "period" else [
+        key for key in categories if any(any(track[request.metric] is not None for track in items.get(key, {"tracks": []})["tracks"]) for items in buckets)
+    ]
+    if len(histogram_groups) * bin_count > 10_000:
+        raise ValueError("直方圖分組區間超過 10,000 列，請縮短日期或指定池別。")
+    for group in histogram_groups:
+        counts = []
+        for period, items in zip(plan.periods, buckets):
+            key = period.id if group is None else group
+            group_tracks = items.get(key, {"tracks": []})["tracks"]
+            values = [t[request.metric] for t in group_tracks if t[request.metric] is not None]
+            bins = [0] * bin_count if values else [None] * bin_count
+            for value in values:
+                bins[min(bin_count - 1, max(0, bisect_right(edges, value) - 1))] += 1
+            counts.append(bins)
+        prefix = "" if group is None else _display(group, request.group_by, plan.periods) + " · "
+        chart["data"].extend({"label": f"{prefix}{edges[i]:.6g}–{edges[i + 1]:.6g}", "lower": edges[i], "upper": edges[i + 1],
+                              **{f"p{p}": bins[i] for p, bins in enumerate(counts)}} for i in range(bin_count))
+    chart["description"] = f"{label.replace('平均', '')}（{unit}）的共同區間分布；Y 軸為有效個體數。"
+    chart["note"] += " 各期間共用區間，左閉右開、最後區間包含最大值；不同樣本數會影響柱高。"
+
+
+def _scatter(chart, request, plan, jobs):
+    label, unit = METRICS[request.metric]
+    second = request.secondary_metric
+    points = [(job, track) for job in jobs for track in job["tracks"]
+              if track[request.metric] is not None and track[second] is not None]
+    total_pairs = len(points)
+    if total_pairs > MAX_SCATTER_POINTS:
+        points = [points[round(i * (total_pairs - 1) / (MAX_SCATTER_POINTS - 1))] for i in range(MAX_SCATTER_POINTS)]
+    chart["x_key"] = "x"
+    chart["series"] = [{"key": "x", "label": label.replace("平均", ""), "unit": unit},
+                       {"key": "y", "label": METRICS[second][0].replace("平均", ""), "unit": METRICS[second][1]}]
+    for job, track in points:
+        group = {"day": job["day"].isoformat(), "pond": job["pond"], "sex": SEX_LABELS[track["sex"]],
+                 "water": WATER_LABELS[job["water"]],
+                 "period": "／".join(p.label for p in plan.periods if p.start_date <= job["day"] <= p.end_date)}[request.group_by]
+        chart["data"].append({"x": track[request.metric], "y": track[second],
+                              "label": f"{group} · {job['pond']} · {job['day'].isoformat()} · ID {track['track_id']}"})
+    chart["sample_count"] = len(points)
+    chart["description"] = f"X：{label.replace('平均', '')}（{unit}）；Y：{METRICS[second][0].replace('平均', '')}（{METRICS[second][1]}）。"
+    chart["note"] += f" 有效配對 {total_pairs:,} 筆，圖中 {len(points):,} 筆；超過 {MAX_SCATTER_POINTS} 筆時依查詢順序等距抽樣，僅用於展示，不是隨機推論樣本。每點必須是同一影片同一 ID 的兩個有效值。"
+
+
+def _boxplot(chart, request, plan, buckets, categories):
+    label, unit = METRICS[request.metric]
+    chart["x_key"] = "label"
+    chart["series"] = [{"key": "median", "label": label.replace("平均", "中位數"), "unit": unit}]
+    for period, items in zip(plan.periods, buckets):
+        for key in categories:
+            bucket = items.get(key)
+            values = sorted(t[request.metric] for t in bucket["tracks"] if t[request.metric] is not None) if bucket else []
+            if not values:
+                continue
+            display = _display(key, request.group_by, plan.periods)
+            chart["data"].append({"label": display if request.group_by == "period" else f"{period.label} · {display}",
+                                  "min": values[0], "q1": _quantile(values, .25), "median": _quantile(values, .5),
+                                  "q3": _quantile(values, .75), "max": values[-1], "count": len(values)})
+    chart["note"] += " Q1／中位數／Q3 採排序後線性插值；上下端點是實際最小／最大值，不是 1.5 IQR 鬚線，也不另外判定離群值。"
+
+
+def _daily_heatmap(chart, request, plan, jobs, by_period):
+    label, unit = METRICS[request.metric]
+    ponds = sorted({job["pond"] for job in jobs})
+    cells = sum((p.end_date - p.start_date).days + 1 for p in plan.periods) * len(ponds)
+    if cells > MAX_HEATMAP_CELLS:
+        raise ValueError(f"每日×池別熱圖超過 {MAX_HEATMAP_CELLS:,} 格，請縮短期間或指定池別。")
+    for period, items in zip(plan.periods, by_period):
+        dates = [(period.start_date + timedelta(days=i)).isoformat()
+                 for i in range((period.end_date - period.start_date).days + 1)]
+        for pond in ponds:
+            per_day = _buckets([job for job in items if job["pond"] == pond], "day", period)
+            chart["data"].extend({"x": day, "y": f"{period.label} · {pond}" if len(plan.periods) > 1 else pond,
+                                  "value": _value(per_day.get(day), request.metric)} for day in dates)
+    chart["description"] = f"X：拍攝日期；Y：池別{'與期間' if len(plan.periods) > 1 else ''}；色階：{label}（{unit}）。"
+
+
+def _grouped_heatmap(chart, request, plan, buckets, categories):
+    label, unit = METRICS[request.metric]
+    if len(categories) * len(plan.periods) > MAX_HEATMAP_CELLS:
+        raise ValueError(f"熱圖超過 {MAX_HEATMAP_CELLS:,} 格，請縮小查詢範圍。")
+    for period, items in zip(plan.periods, buckets):
+        keys = [period.id] if request.group_by == "period" else categories
+        chart["data"].extend({"x": label if request.group_by == "period" else _display(key, request.group_by, plan.periods),
+                              "y": period.label, "value": _value(items.get(key), request.metric)} for key in keys)
+    chart["description"] = f"X：查詢分組；Y：期間；色階：{label}（{unit}）。"
+
+
 def _chart(request, index, plan, jobs, by_period):
     label, unit = METRICS[request.metric]
-    buckets = [_buckets(items, request.group_by, period) for period, items in zip(plan.periods, by_period)]
-    categories = _categories(buckets, request, plan)
     chart = {
         "id": f"chart-{index + 1}", "type": request.type, "title": request.title,
         "description": f"{label}；" + ("每段已完成影片為一筆觀測。" if request.metric == "video_count"
@@ -275,6 +393,22 @@ def _chart(request, index, plan, jobs, by_period):
     if not jobs or (request.metric in DIMENSIONS and not chart["sample_count"]):
         chart["note"] += " 沒有可用觀測，保留空圖。"
         return chart
+    if request.type == "scatter":
+        _scatter(chart, request, plan, jobs)
+        return chart
+    if request.type == "donut":
+        _donut(chart, request, plan, jobs, by_period)
+        return chart
+    if request.type == "heatmap":
+        chart["x_key"] = "x"
+        chart["series"] = [{"key": "value", "label": label, "unit": unit}]
+        chart["note"] += " 沒有觀測的格子是空值，不補成零。"
+        if request.group_by == "day":
+            _daily_heatmap(chart, request, plan, jobs, by_period)
+            return chart
+
+    buckets = [_buckets(items, request.group_by, period) for period, items in zip(plan.periods, by_period)]
+    categories = _categories(buckets, request, plan)
     if request.type in ("line", "area", "bar", "table"):
         chart["data"] = [
             {"label": _display(key, request.group_by, plan.periods),
@@ -283,118 +417,13 @@ def _chart(request, index, plan, jobs, by_period):
             for key in categories
         ]
     elif request.type == "stacked_bar":
-        composition = SEX_LABELS if request.metric == "shrimp_count" else WATER_LABELS
-        chart["x_key"] = "label"
-        chart["series"] = [{"key": key, "label": title, "unit": unit} for key, title in composition.items()]
-        for period, items in zip(plan.periods, buckets):
-            for key in categories:
-                bucket = items.get(key)
-                if bucket is None:
-                    continue
-                values = bucket["tracks"] if request.metric == "shrimp_count" else bucket["jobs"].values()
-                field = "sex" if request.metric == "shrimp_count" else "water"
-                counts = {category: 0 for category in composition}
-                for value in values:
-                    counts[value[field]] += 1
-                display = _display(key, request.group_by, plan.periods)
-                chart["data"].append({"label": display if request.group_by == "period" else f"{period.label} · {display}", **counts})
-        chart["note"] += " 每一根柱為一個期間內的組成，各期間不相加。"
-    elif request.type == "donut":
-        chart["x_key"] = "label"
-        chart["series"] = [{"key": "value", "label": label, "unit": unit}]
-        union_buckets = _buckets(jobs, request.group_by, plan.periods[0]) if request.group_by != "period" else None
-        if union_buckets is not None:
-            chart["data"] = [{"label": _display(key, request.group_by, plan.periods), "value": _value(bucket, request.metric)}
-                             for key, bucket in sorted(union_buckets.items())]
-        else:
-            chart["data"] = [{"label": period.label, "value": _metric_value(items, request.metric)}
-                             for period, items in zip(plan.periods, by_period) if items]
-        chart["note"] += " 環圖使用所選期間的資料聯集，來源影片已去重，不把重疊期間重複加總。"
+        _stacked_bar(chart, request, plan, buckets, categories)
     elif request.type == "histogram":
-        union_values = [t[request.metric] for t in _tracks(jobs) if t[request.metric] is not None]
-        low, high = min(union_values), max(union_values)
-        bin_count = min(10, max(1, math.ceil(math.sqrt(len(union_values))))) if low != high else 1
-        edges = [low + (high - low) * (i / bin_count) for i in range(bin_count + 1)]
-        edges[-1] = high
-        chart["x_key"] = "label"
-        chart["series"] = [{"key": f"p{i}", "label": p.label, "unit": "隻"} for i, p in enumerate(plan.periods)]
-        histogram_groups = [None] if request.group_by == "period" else [
-            key for key in categories if any(any(track[request.metric] is not None for track in items.get(key, {"tracks": []})["tracks"]) for items in buckets)
-        ]
-        if len(histogram_groups) * bin_count > 10_000:
-            raise ValueError("直方圖分組區間超過 10,000 列，請縮短日期或指定池別。")
-        for group in histogram_groups:
-            counts = []
-            for period_index, items in enumerate(by_period):
-                group_tracks = _tracks(items) if group is None else buckets[period_index].get(group, {"tracks": []})["tracks"]
-                values = [t[request.metric] for t in group_tracks if t[request.metric] is not None]
-                bins = [0] * bin_count if values else [None] * bin_count
-                for value in values:
-                    bins[min(bin_count - 1, max(0, bisect_right(edges, value) - 1))] += 1
-                counts.append(bins)
-            prefix = "" if group is None else _display(group, request.group_by, plan.periods) + " · "
-            chart["data"].extend({"label": f"{prefix}{edges[i]:.6g}–{edges[i + 1]:.6g}", "lower": edges[i], "upper": edges[i + 1],
-                                  **{f"p{p}": bins[i] for p, bins in enumerate(counts)}} for i in range(bin_count))
-        chart["description"] = f"{label.replace('平均', '')}（{unit}）的共同區間分布；Y 軸為有效個體數。"
-        chart["note"] += " 各期間共用區間，左閉右開、最後區間包含最大值；不同樣本數會影響柱高。"
-    elif request.type == "scatter":
-        second = request.secondary_metric
-        points = [(job, track) for job in jobs for track in job["tracks"]
-                  if track[request.metric] is not None and track[second] is not None]
-        total_pairs = len(points)
-        if total_pairs > MAX_SCATTER_POINTS:
-            points = [points[round(i * (total_pairs - 1) / (MAX_SCATTER_POINTS - 1))] for i in range(MAX_SCATTER_POINTS)]
-        chart["x_key"] = "x"
-        chart["series"] = [{"key": "x", "label": label.replace("平均", ""), "unit": unit},
-                           {"key": "y", "label": METRICS[second][0].replace("平均", ""), "unit": METRICS[second][1]}]
-        for job, track in points:
-            group = {"day": job["day"].isoformat(), "pond": job["pond"], "sex": SEX_LABELS[track["sex"]],
-                     "water": WATER_LABELS[job["water"]],
-                     "period": "／".join(p.label for p in plan.periods if p.start_date <= job["day"] <= p.end_date)}[request.group_by]
-            chart["data"].append({"x": track[request.metric], "y": track[second],
-                                  "label": f"{group} · {job['pond']} · {job['day'].isoformat()} · ID {track['track_id']}"})
-        chart["sample_count"] = len(points)
-        chart["description"] = f"X：{label.replace('平均', '')}（{unit}）；Y：{METRICS[second][0].replace('平均', '')}（{METRICS[second][1]}）。"
-        chart["note"] += f" 有效配對 {total_pairs:,} 筆，圖中 {len(points):,} 筆；超過 {MAX_SCATTER_POINTS} 筆時依查詢順序等距抽樣，僅用於展示，不是隨機推論樣本。每點必須是同一影片同一 ID 的兩個有效值。"
+        _histogram(chart, request, plan, jobs, buckets, categories)
     elif request.type == "boxplot":
-        chart["x_key"] = "label"
-        chart["series"] = [{"key": "median", "label": label.replace("平均", "中位數"), "unit": unit}]
-        for period, items in zip(plan.periods, buckets):
-            for key in categories:
-                bucket = items.get(key)
-                values = sorted(t[request.metric] for t in bucket["tracks"] if t[request.metric] is not None) if bucket else []
-                if not values:
-                    continue
-                display = _display(key, request.group_by, plan.periods)
-                chart["data"].append({"label": display if request.group_by == "period" else f"{period.label} · {display}",
-                                      "min": values[0], "q1": _quantile(values, .25), "median": _quantile(values, .5),
-                                      "q3": _quantile(values, .75), "max": values[-1], "count": len(values)})
-        chart["note"] += " Q1／中位數／Q3 採排序後線性插值；上下端點是實際最小／最大值，不是 1.5 IQR 鬚線，也不另外判定離群值。"
+        _boxplot(chart, request, plan, buckets, categories)
     elif request.type == "heatmap":
-        chart["x_key"] = "x"
-        chart["series"] = [{"key": "value", "label": label, "unit": unit}]
-        if request.group_by == "day":
-            ponds = sorted({job["pond"] for job in jobs})
-            cells = sum((p.end_date - p.start_date).days + 1 for p in plan.periods) * len(ponds)
-            if cells > MAX_HEATMAP_CELLS:
-                raise ValueError(f"每日×池別熱圖超過 {MAX_HEATMAP_CELLS:,} 格，請縮短期間或指定池別。")
-            for period, items in zip(plan.periods, by_period):
-                dates = [(period.start_date + timedelta(days=i)).isoformat()
-                         for i in range((period.end_date - period.start_date).days + 1)]
-                for pond in ponds:
-                    per_day = _buckets([job for job in items if job["pond"] == pond], "day", period)
-                    chart["data"].extend({"x": day, "y": f"{period.label} · {pond}" if len(plan.periods) > 1 else pond,
-                                          "value": _value(per_day.get(day), request.metric)} for day in dates)
-            chart["description"] = f"X：拍攝日期；Y：池別{'與期間' if len(plan.periods) > 1 else ''}；色階：{label}（{unit}）。"
-        else:
-            if len(categories) * len(plan.periods) > MAX_HEATMAP_CELLS:
-                raise ValueError(f"熱圖超過 {MAX_HEATMAP_CELLS:,} 格，請縮小查詢範圍。")
-            for period, items in zip(plan.periods, buckets):
-                keys = [period.id] if request.group_by == "period" else categories
-                chart["data"].extend({"x": label if request.group_by == "period" else _display(key, request.group_by, plan.periods),
-                                      "y": period.label, "value": _value(items.get(key), request.metric)} for key in keys)
-            chart["description"] = f"X：查詢分組；Y：期間；色階：{label}（{unit}）。"
-        chart["note"] += " 沒有觀測的格子是空值，不補成零。"
+        _grouped_heatmap(chart, request, plan, buckets, categories)
     return chart
 
 

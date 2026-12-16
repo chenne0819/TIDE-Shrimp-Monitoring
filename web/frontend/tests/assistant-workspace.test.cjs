@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadSource, createHooks, elements, expandComponents } = require("./helpers.cjs");
-const sessionExports = loadSource("src/lib/assistant-session.ts");
+const sessionExports = loadSource("src/features/assistant/session.ts");
 function ProgressIndicator() {}
 const statuses = {
   planning: "正在整理問題",
@@ -43,20 +43,20 @@ function setup() {
   let change;
   let panelWidth = 440;
   const { AssistantWorkspace } = loadSource(
-    "src/components/assistant-workspace.tsx",
+    "src/features/assistant/workspace.tsx",
     {
       react: hooks.react,
       "next/link": "a",
-      "./app-shell": { AppShell: function AppShell() {} },
-      "../assistant-charts": {
+      "@/components/app-shell": { AppShell: function AppShell() {} },
+      "./charts": {
         AnalysisDataTable: function Data() {},
         AnalysisVisualization: function Plot() {},
       },
-      "../assistant-statistics": { StatisticalCard: function Statistic() {} },
-      "../assistant-message-content": {
+      "./statistics": { StatisticalCard: function Statistic() {} },
+      "./message-content": {
         AssistantMessageContent: function MessageText() {},
       },
-      "@/lib/assistant-panel": {
+      "@/features/assistant/panel": {
         useAssistantPanelResize: () => ({
           layoutRef: { current: null },
           panelWidth,
@@ -65,14 +65,14 @@ function setup() {
           separatorProps: {},
         }),
       },
-      "../assistant-activity": {
+      "./activity": {
         AnalysisProgress: ProgressIndicator,
         ActivityDetails: function Activity() {},
         CompletionSummary: function Completion() {},
         assistantStageNames: statuses,
       },
-      "@/lib/assistant-api": { assistantApi: {} },
-      "@/lib/assistant-session": {
+      "@/features/assistant/api": { assistantApi: {} },
+      "@/features/assistant/session": {
         ...sessionExports,
         createAssistantSession: (options) => {
           change = options.onChange;
@@ -84,7 +84,7 @@ function setup() {
           };
         },
       },
-      "@/lib/assistant-utils": { downloadChartCsv() {} },
+      "@/features/assistant/chart-utils": { downloadChartCsv() {} },
       "@/lib/api": {
         formatDate: (value) => value,
         formatNumber: (value) => String(value),

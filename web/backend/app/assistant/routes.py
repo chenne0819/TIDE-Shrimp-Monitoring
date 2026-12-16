@@ -5,11 +5,13 @@ from pydantic import Field
 from sqlalchemy import func, select
 
 from ..database import utcnow
+from ..dates import aware
 from ..dependencies import Database
-from ..storage import aware
 from .models import Activity, AssistantResult, Conversation, Message
+from .responses import AssistantCapabilities, AssistantConversation, AssistantDetail, AssistantMessage, ConversationList
+from .runs import ACTIVE
 from .schemas import StrictModel
-from .service import ACTIVE
+
 
 def no_store(response: Response):
     response.headers["Cache-Control"] = "no-store"
@@ -76,21 +78,21 @@ def find_conversation(db, conversation_id, *, lock=False):
     return result
 
 
-@router.get("/capabilities")
+@router.get("/capabilities", response_model=AssistantCapabilities)
 def capabilities(db: Database, demo: bool = False):
     from .analytics import get_catalog
     from .providers import provider_status
     return {**get_catalog(db, demo=demo), **provider_status()}
 
 
-@router.get("/conversations")
+@router.get("/conversations", response_model=ConversationList)
 def list_conversations(db: Database, demo: bool = False, limit: int = Query(30, ge=1, le=100)):
     items = db.scalars(select(Conversation).where(Conversation.demo == demo)
                        .order_by(Conversation.updated_at.desc()).limit(limit))
     return {"items": [conversation_json(value) for value in items]}
 
 
-@router.post("/conversations", status_code=201)
+@router.post("/conversations", status_code=201, response_model=AssistantConversation)
 def create_conversation(payload: CreateConversation, db: Database):
     value = Conversation(id=str(uuid4()), title="新的分析", demo=payload.demo)
     db.add(value)
@@ -98,7 +100,7 @@ def create_conversation(payload: CreateConversation, db: Database):
     return conversation_json(value)
 
 
-@router.get("/conversations/{conversation_id}")
+@router.get("/conversations/{conversation_id}", response_model=AssistantDetail, response_model_exclude_unset=True)
 def get_conversation(conversation_id: UUID, db: Database):
     value = find_conversation(db, conversation_id)
     items = list(db.scalars(select(Message).where(Message.conversation_id == value.id)
@@ -108,7 +110,8 @@ def get_conversation(conversation_id: UUID, db: Database):
     return {**conversation_json(value), "messages": [message_json(item, activities[item.id], presentations.get(item.id)) for item in items]}
 
 
-@router.post("/conversations/{conversation_id}/messages", status_code=202)
+@router.post("/conversations/{conversation_id}/messages", status_code=202,
+             response_model=AssistantMessage, response_model_exclude_unset=True)
 async def submit_message(conversation_id: UUID, payload: SubmitMessage, request: Request, db: Database):
     from .providers import provider_status
     question = payload.message.strip()
@@ -150,7 +153,7 @@ async def submit_message(conversation_id: UUID, payload: SubmitMessage, request:
     return message_json(result)
 
 
-@router.post("/messages/{message_id}/cancel")
+@router.post("/messages/{message_id}/cancel", response_model=AssistantMessage, response_model_exclude_unset=True)
 async def cancel_message(message_id: UUID, request: Request, db: Database):
     value = db.get(Message, str(message_id))
     if value is None or value.role != "assistant":

@@ -300,6 +300,124 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** AnalysisBoard */
+        AnalysisBoard: {
+            /** Charts */
+            charts: (components["schemas"]["AnalysisChart"] | components["schemas"]["LegacyChartDescription"])[];
+            /** Demo */
+            demo: boolean;
+            /** Descriptive Summary */
+            descriptive_summary?: components["schemas"]["PeriodStatistics"][];
+            /** Generated At */
+            generated_at?: string | null;
+            /** Id */
+            id: string;
+            /** Kpis */
+            kpis?: components["schemas"]["AnalysisKpi"][];
+            metadata?: components["schemas"]["BoardMetadata"] | null;
+            observed_ponds?: components["schemas"]["ObservedPonds"] | null;
+            /** Period Summaries */
+            period_summaries?: components["schemas"]["PeriodSummary"][];
+            query: components["schemas"]["AnalysisQuery"];
+            /** Sources */
+            sources: components["schemas"]["AnalysisSource"][];
+            /** Statistics */
+            statistics?: components["schemas"]["StatisticalResult"][];
+            /** Timezone */
+            timezone?: string;
+            /** Title */
+            title: string;
+            /** Total Jobs */
+            total_jobs: number;
+            /** Total Tracks */
+            total_tracks: number;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** AnalysisChart */
+        AnalysisChart: {
+            /** Data */
+            data: {
+                [key: string]: string | number | null;
+            }[];
+            /** Description */
+            description?: string;
+            /** Id */
+            id?: string;
+            /** Note */
+            note?: string;
+            /** Sample Count */
+            sample_count: number;
+            /** Series */
+            series?: components["schemas"]["AnalysisSeries"][];
+            /** Title */
+            title: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "line" | "area" | "bar" | "stacked_bar" | "histogram" | "scatter" | "boxplot" | "heatmap" | "donut" | "table";
+            /** X Key */
+            x_key?: string;
+        };
+        /** AnalysisKpi */
+        AnalysisKpi: {
+            /** Delta Pct */
+            delta_pct: number | null;
+            /** Label */
+            label: string;
+            /** Previous Value */
+            previous_value: number | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
+        /** AnalysisPeriod */
+        AnalysisPeriod: {
+            /** End Date */
+            end_date: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Start Date */
+            start_date: string;
+        };
+        /** AnalysisQuery */
+        AnalysisQuery: {
+            /** Aggregation */
+            aggregation?: string;
+            /** Periods */
+            periods: components["schemas"]["AnalysisPeriod"][];
+            /** Ponds */
+            ponds: string[];
+            /** Statistics */
+            statistics?: components["schemas"]["StatisticsRequest"][];
+        };
+        /** AnalysisSeries */
+        AnalysisSeries: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+        };
+        /** AnalysisSource */
+        AnalysisSource: {
+            /** Filename */
+            filename: string;
+            /** Id */
+            id: string;
+            /** Pond */
+            pond: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
         /** Artifact */
         Artifact: {
             /** Kind */
@@ -309,12 +427,181 @@ export interface components {
             /** Url */
             url: string;
         };
+        /** AssistantActivity */
+        AssistantActivity: {
+            /** Detail */
+            detail: string;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "context" | "plan" | "query" | "charts" | "answer" | "complete";
+            /** Label */
+            label: string;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "failed" | "cancelled";
+        };
+        /** AssistantCapabilities */
+        AssistantCapabilities: {
+            /** Available Ponds */
+            available_ponds: string[];
+            /** Earliest Date */
+            earliest_date: string | null;
+            /** Enabled */
+            enabled: boolean;
+            /** Latest Date */
+            latest_date: string | null;
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Reason */
+            reason: string | null;
+            /** Statistical Methods */
+            statistical_methods: components["schemas"]["MethodTemplate"][];
+            /** Templates */
+            templates: components["schemas"]["ChartTemplate"][];
+            /** Timezone */
+            timezone: string;
+            /** Today */
+            today: string;
+        };
+        /** AssistantConversation */
+        AssistantConversation: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Demo */
+            demo: boolean;
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AssistantDetail */
+        AssistantDetail: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Demo */
+            demo: boolean;
+            /** Id */
+            id: string;
+            /** Messages */
+            messages: components["schemas"]["AssistantMessage"][];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** AssistantMessage */
+        AssistantMessage: {
+            /** Activity */
+            activity: components["schemas"]["AssistantActivity"][];
+            board: components["schemas"]["AnalysisBoard"] | null;
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Followups */
+            followups: string[];
+            /** Id */
+            id: string;
+            /**
+             * Response Kind
+             * @enum {string}
+             */
+            response_kind: "pending" | "answer" | "analysis";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "planning" | "querying" | "answering" | "completed" | "failed" | "cancelled";
+        };
+        /** BoardMetadata */
+        BoardMetadata: {
+            /** Covered Days */
+            covered_days: {
+                [key: string]: number;
+            };
+            /** Earliest Date */
+            earliest_date: string | null;
+            /** Latest Date */
+            latest_date: string | null;
+            /** Query Earliest Date */
+            query_earliest_date: string | null;
+            /** Query Latest Date */
+            query_latest_date: string | null;
+            /** Sampling Limit */
+            sampling_limit: number;
+            /** Source Count */
+            source_count: number;
+            /** Sources Shown */
+            sources_shown: number;
+            /** Timezone */
+            timezone: string;
+        };
         /** Bucket */
         Bucket: {
             /** Count */
             count: number;
             /** Label */
             label: string;
+        };
+        /** ChartTemplate */
+        ChartTemplate: {
+            /** Description */
+            description: string;
+            /** Label */
+            label: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "line" | "area" | "bar" | "stacked_bar" | "histogram" | "scatter" | "boxplot" | "heatmap" | "donut" | "table";
+        };
+        /** ConversationList */
+        ConversationList: {
+            /** Items */
+            items: components["schemas"]["AssistantConversation"][];
         };
         /** CreateConversation */
         CreateConversation: {
@@ -517,6 +804,16 @@ export interface components {
             /** Water Label */
             water_label: ("clear" | "turbid") | null;
         };
+        /**
+         * LegacyChartDescription
+         * @description Early conversation snapshots retained a description without plotting data.
+         */
+        LegacyChartDescription: {
+            /** Description */
+            description: string;
+            /** Series */
+            series?: components["schemas"]["AnalysisSeries"][];
+        };
         /** LocalSession */
         LocalSession: {
             /** Auth Enabled */
@@ -537,6 +834,27 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** MethodTemplate */
+        MethodTemplate: {
+            /** Description */
+            description: string;
+            /** Label */
+            label: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "descriptive" | "pearson" | "spearman" | "welch_t" | "anova";
+        };
+        /** ObservedPonds */
+        ObservedPonds: {
+            /** Count */
+            count: number;
+            /** Labels */
+            labels: string[];
+            /** Labels Truncated */
+            labels_truncated: boolean;
+        };
         /** Overview */
         Overview: {
             /** Available Ponds */
@@ -549,6 +867,37 @@ export interface components {
             sex: components["schemas"]["SexCounts"];
             summary: components["schemas"]["Summary"];
         };
+        /** PeriodStatistics */
+        PeriodStatistics: {
+            /** Label */
+            label: string;
+            /** Metrics */
+            metrics: {
+                [key: string]: components["schemas"]["StatisticalSummary"];
+            };
+            /** Period Id */
+            period_id: string;
+        };
+        /** PeriodSummary */
+        PeriodSummary: {
+            /** Days */
+            days: number;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            observed_ponds?: components["schemas"]["ObservedPonds"] | null;
+            /** Tracks */
+            tracks: number;
+            /** Valid Length */
+            valid_length: number;
+            /** Valid Weight */
+            valid_weight: number;
+            /** Valid Width */
+            valid_width: number;
+            /** Videos */
+            videos: number;
+        };
         /** SexCounts */
         SexCounts: {
             /** Female */
@@ -557,6 +906,114 @@ export interface components {
             male: number;
             /** Unknown */
             unknown: number;
+        };
+        /** StatisticalGroup */
+        StatisticalGroup: {
+            /** Label */
+            label: string;
+            /** Max */
+            max: number | null;
+            /** Mean */
+            mean: number | null;
+            /** Median */
+            median?: number | null;
+            /** Min */
+            min: number | null;
+            /** N */
+            n: number;
+            /** Q1 */
+            q1?: number | null;
+            /** Q3 */
+            q3?: number | null;
+            /** Std Dev */
+            std_dev?: number | null;
+        };
+        /** StatisticalResult */
+        StatisticalResult: {
+            /** Groups */
+            groups?: components["schemas"]["StatisticalGroup"][];
+            /** Id */
+            id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "descriptive" | "pearson" | "spearman" | "welch_t" | "anova";
+            /** Metric */
+            metric?: ("length_mm" | "width_mm" | "weight_g") | null;
+            /** Reason */
+            reason?: string | null;
+            /** Sample Unit */
+            sample_unit?: ("track" | "video_mean") | null;
+            /** Secondary Metric */
+            secondary_metric?: ("length_mm" | "width_mm" | "weight_g") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "not_applicable";
+            /** Title */
+            title?: string;
+            /** Unit */
+            unit?: ("mm" | "g") | null;
+            /** Values */
+            values?: components["schemas"]["StatisticalValue"][];
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** StatisticalSummary */
+        StatisticalSummary: {
+            /** Count */
+            count: number;
+            /** Max */
+            max: number | null;
+            /** Mean */
+            mean: number | null;
+            /** Median */
+            median?: number | null;
+            /** Min */
+            min: number | null;
+            /** Q1 */
+            q1?: number | null;
+            /** Q3 */
+            q3?: number | null;
+            /** Std Dev */
+            std_dev?: number | null;
+        };
+        /** StatisticalValue */
+        StatisticalValue: {
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+        };
+        /** StatisticsRequest */
+        StatisticsRequest: {
+            /**
+             * Group By
+             * @enum {string}
+             */
+            group_by: "period" | "pond";
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "descriptive" | "pearson" | "spearman" | "welch_t" | "anova";
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "length_mm" | "width_mm" | "weight_g";
+            /** Secondary Metric */
+            secondary_metric?: ("length_mm" | "width_mm" | "weight_g") | null;
+            /**
+             * Unit
+             * @description welch_t and anova require video_mean: average within each video first; videos are not proven independent.
+             * @enum {string}
+             */
+            unit: "track" | "video_mean";
         };
         /** SubmitMessage */
         SubmitMessage: {
@@ -646,7 +1103,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AssistantCapabilities"];
                 };
             };
             /** @description Validation Error */
@@ -678,7 +1135,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ConversationList"];
                 };
             };
             /** @description Validation Error */
@@ -711,7 +1168,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AssistantConversation"];
                 };
             };
             /** @description Validation Error */
@@ -742,7 +1199,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AssistantDetail"];
                 };
             };
             /** @description Validation Error */
@@ -777,7 +1234,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AssistantMessage"];
                 };
             };
             /** @description Validation Error */
@@ -808,7 +1265,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AssistantMessage"];
                 };
             };
             /** @description Validation Error */

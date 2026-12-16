@@ -24,6 +24,7 @@ These are two parts of the same system. `tracking/` runs independently from Pyth
 | Monitoring outputs | Annotated video, per-ID summaries, CSV measurements, water classification and calibration metadata | [Integration guide](tracking/docs/monitoring-integration.md) |
 | Web application | Video upload/inbox, background jobs, playback, date/pond filters, length/width/weight distributions and CSV export | [Web setup](web/README.md) |
 | AI analysis | Natural-language questions, follow-up context, ten chart templates, descriptive statistics, Pearson/Spearman correlation, Welch t-test and Welch ANOVA | [AI analysis guide](web/docs/ai-analysis.md) |
+| Development | Module responsibilities, export compatibility, PostgreSQL and browser regression tests | [Code and test guide](web/docs/architecture.md) |
 
 The application interface and AI answers remain in Traditional Chinese. Maintained setup documentation and new integration comments are in English; archived upstream material retains its original language.
 

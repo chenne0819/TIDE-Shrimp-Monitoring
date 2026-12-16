@@ -2,11 +2,11 @@
 @import "../styles/landing.css";
 @import "../styles/shell.css";
 @import "../styles/filters.css";
-@import "../styles/dashboard.css";
-@import "../styles/recordings.css";
+@import "../features/dashboard/dashboard.css";
+@import "../styles/job-table.css";
 @import "../styles/shell-states.css";
-@import "../styles/upload.css";
-@import "../styles/recording-detail.css";
+@import "../features/upload/upload.css";
+@import "../features/recordings/recording-detail.css";
 @import "../styles/appearance.css";
 @import "../styles/responsive.css";
 @import "../styles/date-field.css";

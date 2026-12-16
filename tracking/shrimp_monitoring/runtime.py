@@ -87,7 +87,7 @@ class MonitoringSession:
                       (anchor[0] + text_size[0] + 4, anchor[1] + baseline + 3), (30, 30, 30), -1)
         cv2.putText(image, text, anchor, cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 1, cv2.LINE_AA)
 
-    def export(self, output_dir) -> dict:
+    def export(self, output_dir, *, summary_rows: int | None = None) -> dict:
         if not self.enabled:
             return {}
         output_dir = Path(output_dir)
@@ -117,6 +117,8 @@ class MonitoringSession:
             "width_source": "obb_proxy" if self.estimator is not None else None,
             "calibration_note": "Original camera calibration; OBB width proxy and new camera geometry need validation.",
         }
+        if summary_rows is not None:
+            metadata.update(schema_version=1, summary_rows=summary_rows)
         metadata_path = output_dir / "monitoring.json"
         metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2), encoding="utf-8")
         paths["monitoring_metadata"] = str(metadata_path)

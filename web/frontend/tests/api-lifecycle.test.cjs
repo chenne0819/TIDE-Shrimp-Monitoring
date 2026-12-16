@@ -205,7 +205,7 @@ function uploadComponentHarness() {
     navigations = [],
     operation = { phase: null, cancels: 0 };
   const api = setup().api;
-  const { Upload } = loadSource("src/components/upload.tsx", {
+  const { Upload } = loadSource("src/features/upload/upload.tsx", {
     react: hooks.react,
     "next/link": { default: () => null },
     "next/navigation": {
@@ -224,8 +224,8 @@ function uploadComponentHarness() {
         };
       },
     },
-    "./app-shell": { AppShell: () => null },
-    "./date-field": { DateField: () => null },
+    "@/components/app-shell": { AppShell: () => null },
+    "@/components/date-field": { DateField: () => null },
   });
   const render = () => hooks.render(Upload, { demo: false });
   let tree = render();

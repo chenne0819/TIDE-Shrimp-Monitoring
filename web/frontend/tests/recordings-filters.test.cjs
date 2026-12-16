@@ -48,17 +48,17 @@ function recordingsHarness(overrides = {}) {
     },
   };
   const { Recordings } = loadSource(
-    "src/components/recordings.tsx",
+    "src/features/recordings/recordings.tsx",
     {
       react: hooks.react,
       "next/link": { default: () => null },
       "@/lib/api": api,
       "@/lib/demo": { filteredDemoJobs: () => [] },
-      "./dashboard": { initialFilters: () => ({}) },
-      "./app-shell": { AppShell: components.AppShell },
-      "./filters": { FilterBar: components.FilterBar },
-      "./job-table": { JobTable: components.JobTable },
-      "./ui": components,
+      "@/lib/initial-filters": { initialFilters: () => ({}) },
+      "@/components/app-shell": { AppShell: components.AppShell },
+      "@/components/filters": { FilterBar: components.FilterBar },
+      "@/components/job-table": { JobTable: components.JobTable },
+      "@/components/ui": components,
     },
     {
       window: {

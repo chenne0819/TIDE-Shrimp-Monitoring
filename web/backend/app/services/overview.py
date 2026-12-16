@@ -3,8 +3,9 @@ from collections import Counter, defaultdict
 from sqlalchemy import and_, case, func, select
 
 from ..database import Job, Track
-from ..storage import TAIPEI, aware
-from .jobs import filters, serialize_job
+from ..dates import TAIPEI, aware
+from .jobs import filters, serialize_jobs
+from .measurements import valid_column
 
 
 # Histogram edges are inclusive on the left, exclusive on the right.
@@ -19,7 +20,7 @@ SEX_LABELS = ("Male", "Female", "Unknown")
 def track_aggregates():
     columns = [func.count(Track.id).label("shrimp_count")]
     for name, edges in MEASURES.values():
-        field = getattr(Track, name)
+        field = valid_column(getattr(Track, name))
         columns.extend((func.sum(field).label(name + "_sum"),
                         func.count(field).label(name + "_count")))
         ranges = [field < edges[0], *(and_(field >= lo, field < hi) for lo, hi in zip(edges, edges[1:])),
@@ -74,6 +75,6 @@ def get_overview(db, start_date, end_date, pond):
                   for day, counts in sorted(days.items())],
         "distributions": {kind: histogram(name, edges, total) for kind, (name, edges) in MEASURES.items()},
         "sex": {label.lower(): total[label.lower()] for label in SEX_LABELS},
-        "recent_jobs": [serialize_job(job) for job in db.scalars(recent)],
+        "recent_jobs": serialize_jobs(db, db.scalars(recent).all()),
         "available_ponds": list(db.scalars(select(Job.pond).distinct().order_by(Job.pond))),
     }

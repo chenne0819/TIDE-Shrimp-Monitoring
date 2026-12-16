@@ -4,7 +4,7 @@ const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 const { loadSource } = require("./helpers.cjs");
 const { AssistantMessageContent } = loadSource(
-  "src/components/assistant-message-content.tsx",
+  "src/features/assistant/components/message-content.tsx",
 );
 const render = (content) =>
   renderToStaticMarkup(

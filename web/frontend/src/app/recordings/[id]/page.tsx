@@ -1,4 +1,4 @@
-import { RecordingDetail } from "@/components/recording-detail";
+import { RecordingDetail } from "@/features/recordings/recording-detail";
 export default async function RecordingPage({
   params,
   searchParams,

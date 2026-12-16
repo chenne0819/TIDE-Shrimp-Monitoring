@@ -45,6 +45,9 @@ def test_predictions_match_original_feature_order_scale_and_rounding(weight_mode
     key = "weight_length_width" if weight_mode == "length-width" else "weight_length"
     features = [[length, width]] if weight_mode == "length-width" else [[length]]
     weight = round(float(joblib.load(MODEL_DIR / MODEL_FILES[key][0]).predict(features)[0]), 1)
+    # Independent baseline from the published coefficients in provenance.json.
+    # Loading both sides through the same sklearn version could hide a change.
+    assert (length, width, weight) == (139.9, 17.0, 24.1 if weight_mode == "length-width" else 19.0)
     assert result == {
         "length_px": 300.0, "width_px": 50.0,
         "length_mm": length, "width_mm": width, "weight_g": weight,

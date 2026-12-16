@@ -1,7 +1,7 @@
 """Deterministic, in-memory interface examples; never insert these into a database."""
 from datetime import date, datetime, time, timedelta
 
-from ..storage import TAIPEI
+from ..dates import TAIPEI
 
 DEMO_TODAY = date(2026, 9, 20)
 

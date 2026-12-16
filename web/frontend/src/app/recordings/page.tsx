@@ -1,4 +1,4 @@
-import { Recordings } from "@/components/recordings";
+import { Recordings } from "@/features/recordings/recordings";
 export default async function RecordingsPage({
   searchParams,
 }: {

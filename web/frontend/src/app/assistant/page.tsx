@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { AssistantWorkspace } from "@/components/assistant-workspace";
-import { DemoAssistant } from "@/components/demo-assistant";
-import "../assistant.css";
+import { AssistantWorkspace } from "@/features/assistant/workspace";
+import { DemoAssistant } from "@/features/assistant/demo";
+import "../../features/assistant/assistant.css";
 
 export const metadata: Metadata = { title: "AI 分析" };
 export default async function AssistantPage({

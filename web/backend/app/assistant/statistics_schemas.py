@@ -4,12 +4,13 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Dimension = Literal["length_mm", "width_mm", "weight_g"]
+StatisticalMethod = Literal["descriptive", "pearson", "spearman", "welch_t", "anova"]
 
 
 class StatisticsRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    method: Literal["descriptive", "pearson", "spearman", "welch_t", "anova"]
+    method: StatisticalMethod
     metric: Dimension
     secondary_metric: Dimension | None = None
     group_by: Literal["period", "pond"]

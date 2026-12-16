@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
 
 const demoRoutes = [
   ["/", /用影片，\s*記錄蝦隻成長。/],
@@ -71,6 +74,22 @@ test("recordings, filters, track labels, metadata, retries and upload validation
   await page.getByText("分析來源與完整輸出", { exact: true }).click();
   await expect(page.locator(".metadata-details pre")).toContainText('"analysis_settings"');
   await expect(page.locator(".metadata-details pre")).toContainText('"max_frames": 24');
+
+  await test.step("upload a clip, process the queue and download the worker output", async () => {
+    await page.goto("/upload");
+    await page.locator("input[type=file]").setInputFiles(path.join(process.env.TIDE_E2E_DATA!, "sample.mp4"));
+    await page.getByRole("button", { name: "開始分析" }).click();
+    await expect(page).toHaveURL(/\/recordings\/[0-9a-f-]+$/);
+    await expect(page.getByText("影片已收到，等待背景分析")).toBeVisible();
+    await promisify(execFile)(process.env.TIDE_BACKEND_PYTHON!, ["-B", "e2e/serve.py", "--worker"], {
+      cwd: path.resolve(__dirname, ".."), timeout: 60_000,
+    });
+    await expect(page.locator(".track-table tbody tr")).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "標記結果" })).toBeEnabled();
+    const exported = page.waitForEvent("download");
+    await page.getByRole("link", { name: "匯出 CSV" }).click();
+    expect(await readFile(await (await exported).path(), "utf8")).toContain("1,male,4,80,12,4");
+  });
 
   await page.getByRole("link", { name: "返回影像記錄" }).click();
   await page.getByText("failed.mp4", { exact: true }).click();

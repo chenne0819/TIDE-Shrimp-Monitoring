@@ -29,11 +29,11 @@ const names = [
 const recharts = Object.fromEntries(
   names.map((name) => [name, function ChartPart() {}]),
 );
-const utils = loadSource("src/lib/assistant-utils.ts");
+const utils = loadSource("src/features/assistant/chart-utils.ts");
 const { formatNumber } = loadSource("src/lib/api.ts");
 const { AnalysisVisualization, AnalysisDataTable } = loadSource(
-  "src/components/assistant-charts.tsx",
-  { recharts, "@/lib/api": { formatNumber }, "@/lib/assistant-utils": utils },
+  "src/features/assistant/components/charts.tsx",
+  { recharts, "@/lib/api": { formatNumber }, "@/features/assistant/chart-utils": utils },
 );
 const charts = fixture.boards.flatMap((board) => board.charts);
 const byType = Object.fromEntries(charts.map((chart) => [chart.type, chart]));

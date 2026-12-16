@@ -1,4 +1,4 @@
-"""Serve a newly seeded, disposable SQLite database without starting the video worker."""
+"""Seed the isolated test server or run one worker against its temporary database."""
 from datetime import timedelta
 import os
 from pathlib import Path
@@ -12,7 +12,12 @@ def main():
     data = Path(os.environ["TIDE_E2E_DATA"]).resolve()
     # Exclusive creation prevents accidentally adopting an existing database.
     database = data / "e2e.sqlite"
-    database.touch(exist_ok=False)
+    worker = sys.argv[1:] == ["--worker"]
+    if worker:
+        if not database.is_file():
+            raise RuntimeError("Missing E2E database")
+    else:
+        database.touch(exist_ok=False)
     protected = os.environ["TIDE_E2E_MODE"] == "login"
     os.environ.update(
         PYTHON_DOTENV_DISABLED="1", DATABASE_URL=f"sqlite:///{database.as_posix()}",
@@ -20,12 +25,23 @@ def main():
         CORS_ORIGINS=f"http://127.0.0.1:{os.environ['TIDE_E2E_WEB_PORT']}",
         TIDE_AUTH_ENABLED=str(protected).lower(), TIDE_AUTH_COOKIE_SECURE="false",
         TIDE_AUTH_SESSION_HOURS="12", TIDE_AI_PROVIDER="disabled",
+        ANALYZER_ROOT=str(data), ANALYZER_PYTHON=sys.executable,
     )
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "backend"))
+    backend = Path(__file__).resolve().parents[2] / "backend"
+    sys.path.insert(0, str(backend))
+    if worker:
+        from app.worker import main as run_worker
+        sys.argv[1:] = ["--once"]
+        run_worker()
+        return
+
+    sys.path.insert(0, str(backend / "tests"))
+    from media_fixture import prepare_media
     from app.database import Job, Track, User, init_database, utcnow
     from app.main import app
     from app.services.auth import hash_password
 
+    prepare_media(data)
     init_database(app.state.engine)
     now = utcnow()
     with app.state.sessions.begin() as db:

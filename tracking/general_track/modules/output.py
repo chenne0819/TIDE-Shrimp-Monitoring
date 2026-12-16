@@ -5,8 +5,14 @@ from pathlib import Path
 import cv2
 
 
-def write_csv(path, rows):
-    fieldnames = list(rows[0]) if rows else []
+SUMMARY_FIELDS = (
+    "track_id", "final_label", "observations", "male_votes", "female_votes", "mean_male_probability",
+    "measurement_samples", "mean_length_mm", "mean_width_mm", "mean_weight_g",
+)
+
+
+def write_csv(path, rows, *, empty_fields=()):
+    fieldnames = list(rows[0]) if rows else empty_fields
     with Path(path).open("w", newline="", encoding="utf-8-sig") as file:
         if fieldnames:
             writer = csv.DictWriter(file, fieldnames=fieldnames)
@@ -52,13 +58,13 @@ class RunOutput:
         csv_path = self.run_dir / "detections.csv"
         summary_path = self.run_dir / "per_shrimp.csv"
         write_csv(csv_path, records)
-        write_csv(summary_path, summaries)
+        write_csv(summary_path, summaries, empty_fields=SUMMARY_FIELDS)
         return {
             "output_dir": str(self.run_dir),
             "video": str(self.video_path) if self.writer is not None else "",
             "detections": str(csv_path),
             "per_shrimp": str(summary_path),
-            **monitoring.export(self.run_dir),
+            **monitoring.export(self.run_dir, summary_rows=len(summaries)),
         }
 
     def close(self):

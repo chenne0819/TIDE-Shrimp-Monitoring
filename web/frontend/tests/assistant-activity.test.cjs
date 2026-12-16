@@ -4,7 +4,7 @@ const { loadSource, createHooks, elements } = require("./helpers.cjs");
 
 const stubs = { "@/lib/api": { formatNumber: (value) => String(value) } };
 const { ActivityDetails, CompletionSummary, activityMetadata } = loadSource(
-  "src/components/assistant-activity.tsx",
+  "src/features/assistant/components/activity.tsx",
   stubs,
 );
 const activity = (overrides = {}) => ({
@@ -122,7 +122,7 @@ test("progress shows the real running stage and removes its elapsed timer on unm
   const timers = new Map();
   let next = 0;
   const { AnalysisProgress } = loadSource(
-    "src/components/assistant-activity.tsx",
+    "src/features/assistant/components/activity.tsx",
     { ...stubs, react: hooks.react },
     {
       setInterval: (callback, delay) => {

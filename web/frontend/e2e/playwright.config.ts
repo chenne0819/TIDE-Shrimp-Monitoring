@@ -9,6 +9,7 @@ const data = process.env.TIDE_E2E_DATA;
 if (!data || !backend) throw new Error("Start the isolated servers with npm run test:e2e.");
 const venv = path.resolve(frontend, "..", ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const python = process.env.TIDE_BACKEND_PYTHON || (existsSync(venv) ? venv : "python");
+process.env.TIDE_BACKEND_PYTHON = python;
 
 export default defineConfig({
   testDir: ".",

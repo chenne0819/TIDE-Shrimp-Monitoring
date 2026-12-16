@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadSource } = require("./helpers.cjs");
-const { csvCell, chartCsv } = loadSource("src/lib/assistant-utils.ts");
+const { csvCell, chartCsv } = loadSource("src/features/assistant/chart-utils.ts");
 
 test("CSV neutralizes spreadsheet formulas even after whitespace and control characters", () => {
   for (const value of [
@@ -79,7 +79,7 @@ function downloadSetup(failure) {
     },
   };
   const { downloadChartCsv } = loadSource(
-    "src/lib/assistant-utils.ts",
+    "src/features/assistant/chart-utils.ts",
     {},
     {
       document: {

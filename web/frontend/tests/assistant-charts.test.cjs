@@ -25,11 +25,11 @@ const recharts = Object.fromEntries(
   names.map((name) => [name, function ChartPart() {}]),
 );
 const { AnalysisVisualization } = loadSource(
-  "src/components/assistant-charts.tsx",
+  "src/features/assistant/components/charts.tsx",
   {
     recharts,
     "@/lib/api": { formatNumber: (value) => String(value) },
-    "@/lib/assistant-utils": { chartColumns: () => [] },
+    "@/features/assistant/chart-utils": { chartColumns: () => [] },
   },
 );
 const scatter = {

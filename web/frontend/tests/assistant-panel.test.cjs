@@ -2,7 +2,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { loadSource, createHooks } = require("./helpers.cjs");
 const { panelBounds, clampPanelWidth, panelKeyboardWidth } = loadSource(
-  "src/lib/assistant-panel.ts",
+  "src/features/assistant/panel.ts",
 );
 
 test("panel width leaves room for the canvas and remains bounded for narrow or invalid containers", () => {
@@ -37,7 +37,7 @@ function setup({ saved = null, blocked = false } = {}) {
   let layoutAssigned = false;
   const element = { getBoundingClientRect: () => ({ width: containerWidth }) };
   const { useAssistantPanelResize } = loadSource(
-    "src/lib/assistant-panel.ts",
+    "src/features/assistant/panel.ts",
     {
       react: {
         ...hooks.react,

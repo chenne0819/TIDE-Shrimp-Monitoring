@@ -5,6 +5,7 @@
 !web/backend/alembic.ini
 !web/backend/app/*.py
 !web/backend/app/assistant/*.py
+!web/backend/app/jobs/*.py
 !web/backend/app/routers/*.py
 !web/backend/app/services/*.py
 !web/backend/migrations/env.py

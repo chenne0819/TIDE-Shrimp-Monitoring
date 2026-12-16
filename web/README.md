@@ -300,7 +300,9 @@ npm.cmd run typecheck
 npm.cmd run build
 ```
 
-For browser tests, install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e` from `web/frontend/`. The runner starts Next.js and FastAPI on loopback ports and seeds separate temporary SQLite databases for the local and login-enabled flows. It uses `web/.venv` when available. Set `TIDE_BACKEND_PYTHON` to select another Python with the backend requirements installed. These tests run without the video worker or model weights.
+For browser tests, install Chromium once with `npx playwright install chromium`, then run `npm run test:e2e` from `web/frontend/`. The runner starts Next.js and FastAPI on loopback ports and seeds separate temporary SQLite databases for the local and login-enabled flows. It uses `web/.venv` when available. Set `TIDE_BACKEND_PYTHON` to select another Python with the backend requirements installed. Both flows upload a synthetic clip, run the worker once with real FFmpeg and a test analyzer, and download the resulting CSV. The assistant tests simulate delayed responses and cover mobile and desktop layouts.
+
+The [code and test guide](docs/architecture.md) maps features to their owners and test commands. The [PostgreSQL integration suite](backend/README.md#postgresql-integration-tests) uses an explicit test URL. A manual GitHub Actions CI run also builds and starts the CPU Compose stack, verifies API, database and worker health, opens the frontend and checks shared storage.
 
 The Windows database-helper tests run from `web/` with `pwsh -NoProfile -File scripts/tests/test-local-db.ps1`. They use temporary folders and fake PostgreSQL executables, not a real database.
 

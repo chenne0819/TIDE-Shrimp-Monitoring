@@ -22,7 +22,7 @@ test("synthetic demo records expose no private video, thumbnail, or artifact URL
 
 test("synthetic recording details show an honest empty media state without a video request", () => {
   const { RecordingDetail } = loadSource(
-    "src/components/recording-detail.tsx",
+    "src/features/recordings/recording-detail.tsx",
     {
       "next/link": {
         default: ({ children, ...props }) =>
@@ -30,8 +30,8 @@ test("synthetic recording details show an honest empty media state without a vid
       },
       "@/lib/api": api,
       "@/lib/demo": demo,
-      "./app-shell": { AppShell: ({ children }) => children },
-      "./ui": {
+      "@/components/app-shell": { AppShell: ({ children }) => children },
+      "@/components/ui": {
         ErrorState: () => null,
         LoadingState: () => null,
         StatusBadge: () => null,

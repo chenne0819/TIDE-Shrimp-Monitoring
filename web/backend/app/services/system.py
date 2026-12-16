@@ -3,7 +3,7 @@ from datetime import timedelta
 from sqlalchemy import select, text
 
 from ..database import Worker, utcnow
-from ..storage import aware
+from ..dates import aware
 
 
 def worker_status(db, lease_seconds):

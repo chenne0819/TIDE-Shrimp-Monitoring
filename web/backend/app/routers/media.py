@@ -6,8 +6,7 @@ from fastapi.responses import FileResponse
 
 from ..dependencies import AppSettings, Database
 from ..services.jobs import find_job
-from ..services.media import artifact_path, thumbnail_path, video_path
-from ..storage import video_response
+from ..services.media import artifact_path, thumbnail_path, video_path, video_response
 
 
 router = APIRouter()

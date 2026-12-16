@@ -1,15 +1,15 @@
-from pathlib import Path
-from uuid import uuid4
-import shutil
-
 from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
-from ..analyzer_config import MODULES, RETIRED_MODE_MESSAGE
 from ..background_io import run_cancellable_io
-from ..database import Job, Track, utcnow
-from ..storage import ARTIFACT_NAMES, VIDEO_EXTENSIONS, aware, clean_filename, day_bounds, parse_recorded_at
+from ..database import Job, Track
+from ..dates import aware, day_bounds
+from ..jobs import lifecycle
+from ..jobs.intake import InvalidSubmission, UnsupportedVideo, UploadTooLarge, store_video
+from ..measurements import DIMENSIONS, averages, measurement
+from ..storage import ARTIFACT_NAMES
+from .measurements import legacy_averages
 
 
 def serialize_job(job: Job):
@@ -28,8 +28,14 @@ def serialize_job(job: Job):
     }
 
 
+def serialize_jobs(db, jobs):
+    corrected = legacy_averages(db, jobs)
+    return [{**serialize_job(job), **corrected.get(job.id, {})} for job in jobs]
+
+
 def track_json(track: Track):
-    return {key: getattr(track, key) for key in ("track_id", "label", "observations", "length_mm", "width_mm", "weight_g")}
+    return {"track_id": track.track_id, "label": track.label, "observations": track.observations,
+            **{key: measurement(getattr(track, key)) for key in DIMENSIONS}}
 
 
 def find_job(db, job_id, *options):
@@ -40,7 +46,10 @@ def find_job(db, job_id, *options):
 
 
 def filters(start_date, end_date, pond):
-    start, end = day_bounds(start_date, end_date)
+    try:
+        start, end = day_bounds(start_date, end_date)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     conditions = []
     if start:
         conditions.append(Job.recorded_at >= start)
@@ -56,53 +65,16 @@ async def save_upload(sessions, payload, settings):
 
 
 def _persist_upload(sessions, payload, settings, cancelled):
-    file = payload.file
-    pond, recorded_at, mode, water_policy, max_frames = (
-        payload.fields.pond, payload.fields.recorded_at, payload.fields.mode,
-        payload.fields.water_policy, payload.fields.max_frames,
-    )
-    pond = pond.strip()
-    if not pond or len(pond) > 80 or any(ord(char) < 32 for char in pond):
-        raise HTTPException(422, "池別需為 1 至 80 字元")
-    if max_frames is not None and max_frames <= 0:
-        raise HTTPException(422, "測試幀數必須大於零")
-    timestamp = parse_recorded_at(recorded_at)
-    filename = clean_filename(file.filename or "upload")
-    suffix = Path(filename).suffix.lower()
-    if suffix not in VIDEO_EXTENSIONS:
-        raise HTTPException(415, "支援 MP4、MOV、AVI、MKV、WEBM 影片")
-    job_id = str(uuid4())
-    directory = settings.storage_root / "jobs" / job_id
-    directory.mkdir(parents=True)
-    path = directory / f"original{suffix}"
-    committed = False
     try:
-        size = 0
-        with path.open("wb") as target:
-            while chunk := file.file.read(1024 * 1024):
-                if cancelled.is_set():
-                    return
-                size += len(chunk)
-                if size > settings.max_upload_bytes:
-                    raise HTTPException(413, "影片超過上傳大小限制")
-                target.write(chunk)
-        if cancelled.is_set():
-            return
-        if size == 0:
-            raise HTTPException(422, "影片是空檔案")
-        job = Job(id=job_id, filename=filename, pond=pond, recorded_at=timestamp,
-                  mode=mode, water_policy=water_policy, max_frames=max_frames,
-                  source_path=path.relative_to(settings.storage_root).as_posix())
-        with sessions() as db:
-            db.add(job)
-            db.commit()
-            committed = True
-            return serialize_job(job)
-    finally:
-        # Cancellation must not interrupt removal of an uncommitted copy.
-        # receive_upload owns the input spool and closes it synchronously.
-        if not committed:
-            shutil.rmtree(directory, ignore_errors=True)
+        job = store_video(sessions, settings, payload.fields, payload.file.filename or "upload",
+                          payload.file.file, cancelled=cancelled)
+    except UnsupportedVideo as exc:
+        raise HTTPException(415, str(exc)) from exc
+    except UploadTooLarge as exc:
+        raise HTTPException(413, str(exc)) from exc
+    except InvalidSubmission as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return serialize_job(job) if job else None
 
 
 def list_jobs(db, start_date, end_date, pond, status, limit, offset):
@@ -111,32 +83,25 @@ def list_jobs(db, start_date, end_date, pond, status, limit, offset):
         where.append(Job.status == status)
     total = db.scalar(select(func.count()).select_from(Job).where(*where))
     jobs = db.scalars(select(Job).where(*where).order_by(Job.created_at.desc()).offset(offset).limit(limit)).all()
-    return {"items": [serialize_job(job) for job in jobs], "total": total}
+    return {"items": serialize_jobs(db, jobs), "total": total}
 
 
 def job_detail(db, job_id):
     job = find_job(db, job_id, selectinload(Job.tracks))
-    return {**serialize_job(job), "tracks": [track_json(track) for track in job.tracks],
+    tracks = [track_json(track) for track in job.tracks]
+    summary = serialize_job(job)
+    if tracks and job.status == "completed" and "schema_version" not in job.details:
+        summary.update(averages(tracks))
+    return {**summary, "tracks": tracks,
             "metadata": job.details,
             "artifacts": [{"kind": kind, "label": ARTIFACT_NAMES[kind], "url": f"/api/jobs/{job.id}/artifacts/{kind}"}
                           for kind in job.artifacts if kind in ARTIFACT_NAMES]}
 
 
 def retry_job(db, job_id):
-    job = db.scalar(select(Job).where(Job.id == str(job_id)).options(selectinload(Job.tracks)).with_for_update())
-    if job is None:
-        raise HTTPException(404, "找不到這筆影片分析")
-    if job.mode not in MODULES:
-        raise HTTPException(409, RETIRED_MODE_MESSAGE)
-    if job.status not in {"failed", "stopped"}:
-        raise HTTPException(409, "只有失敗或停止的分析可以重新排程")
-    job.status, job.progress, job.error = "queued", 0, None
-    job.updated_at, job.worker_id, job.lease_until = utcnow(), None, None
-    job.result_path = None
-    job.water_label = job.water_confidence = None
-    job.avg_length_mm = job.avg_width_mm = job.avg_weight_g = None
-    job.shrimp_count = job.processed_frames = 0
-    job.tracks.clear()
-    job.artifacts, job.details = {}, {}
-    db.commit()
-    return serialize_job(job)
+    try:
+        return serialize_job(lifecycle.retry_job(db, job_id))
+    except lifecycle.JobNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except lifecycle.RetryRejected as exc:
+        raise HTTPException(409, str(exc)) from exc

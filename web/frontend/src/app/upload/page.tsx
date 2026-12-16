@@ -1,4 +1,4 @@
-import { Upload } from "@/components/upload";
+import { Upload } from "@/features/upload/upload";
 export default async function UploadPage({
   searchParams,
 }: {
