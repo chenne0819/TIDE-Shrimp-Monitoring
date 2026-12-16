@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a reproducible problem using synthetic data
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For sensitive reports, follow [SECURITY.md](https://github.com/chenne0819/TIDE-Shrimp-Monitoring/blob/main/SECURITY.md). Keep recordings, account details, credentials and raw logs out of public issues.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected component
+      options:
+        - Web interface
+        - API or database
+        - Video worker or media
+        - Tracking and exports
+        - Assistant
+        - Installation or deployment
+        - Documentation
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Revision and environment
+      description: Include the tag or commit, OS and relevant runtime or browser versions.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or page and a minimal synthetic example.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed behavior
+      description: Include a short, redacted error message if relevant.
+    validations:
+      required: true

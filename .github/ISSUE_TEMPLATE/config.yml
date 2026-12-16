@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security issue in private
+    url: https://github.com/chenne0819/TIDE-Shrimp-Monitoring/security/advisories/new
+    about: Use GitHub private reporting for sensitive information.

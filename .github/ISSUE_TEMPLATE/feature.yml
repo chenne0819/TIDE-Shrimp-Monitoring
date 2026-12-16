@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose a change to a monitoring or development workflow
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Who needs this change and why?
+      description: Describe the current workflow. Use synthetic examples and omit private data.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: What should be possible?
+      description: Describe a result that a contributor can test.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Alternatives and compatibility
+      description: Consider existing recordings, exports, clients and deployments.
